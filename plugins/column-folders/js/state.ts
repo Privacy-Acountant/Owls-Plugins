@@ -167,7 +167,7 @@ function animate(open: boolean, instant: boolean) {
 		if (startedAt === undefined) startedAt = now
 		const t = Math.min((now - startedAt) / duration, 1)
 		// Drive updates from the display refresh cycle for steadier frame pacing.
-		const eased = 1 - (1 - t) * (1 - t)
+		const eased = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
 		progress = start + (target - start) * eased
 		emit()
 		if (t < 1) animationFrame = requestAnimationFrame(tick)
