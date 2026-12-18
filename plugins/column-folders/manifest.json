@@ -7,10 +7,14 @@
   "contributors": [
     "mlemception (upstream Better Folders code and design)"
   ],
-  "version": "0.2.2",
+  "version": "0.2.3",
   "dependencies": {
-    "valenced.api": { "version": ">=1 <2" },
-    "discord": { "version": ">=358.15" }
+    "valenced.api": {
+      "version": ">=1 <2"
+    },
+    "discord": {
+      "version": ">=358.15"
+    }
   },
   "dist": {
     "script": "index.js"
