@@ -62,7 +62,9 @@ let realExp = () => S.ExpandedGuildFolderStore.getExpandedFolders()
 
 export function hideOpen() {
 	const store = S.ExpandedGuildFolderStore
+	if (!store || typeof store.getExpandedFolders !== 'function') return () => {}
 	const proto = Object.getPrototypeOf(store)
+	if (!proto || typeof proto.getExpandedFolders !== 'function') return () => {}
 	const real = proto.getExpandedFolders
 	realExp = () => real.call(store)
 	return instead(proto, 'getExpandedFolders', (args: any[], orig: any) => {
