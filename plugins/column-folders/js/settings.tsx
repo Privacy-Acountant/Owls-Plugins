@@ -1,4 +1,5 @@
 import { Design } from '@valenced/discord/design'
+import { useState } from 'react'
 import { ScrollView } from 'react-native'
 import { setStorage, storage, useOptions } from './store'
 import type { PluginApi } from '@valenced/plugins/types'
@@ -25,6 +26,7 @@ function Page() {
 		TableSwitchRow,
 	} = Design as any
 	const s = useOptions()
+	const [duration, setDuration] = useState(s.animationDuration)
 	const set = (v: Partial<Options>) => storage.set(v)
 	const off = !s.sidebar
 
@@ -54,15 +56,17 @@ function Page() {
 					/>
 				</TableRowGroup>
 
-				<TableRowGroup title={`Animation duration · ${s.animationDuration} ms`}>
+				<TableRowGroup title={`Animation duration · ${duration} ms`}>
 					<Slider
 						minimumValue={50}
 						maximumValue={800}
 						step={10}
-						value={s.animationDuration}
-						onValueChange={(animationDuration: number) =>
-							set({ animationDuration: Math.round(animationDuration) })
-						}
+						value={duration}
+						onValueChange={(animationDuration: number) => {
+							const next = Math.round(animationDuration)
+							setDuration(next)
+							set({ animationDuration: next })
+						}}
 						disabled={off || !s.animate}
 					/>
 				</TableRowGroup>
