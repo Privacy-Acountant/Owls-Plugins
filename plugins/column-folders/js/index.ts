@@ -62,6 +62,13 @@ export default plugin<{ jsonStorage: Options }>({
 
 		const activate = () => {
 			if (activated || !sortedStore || !expandedStore || !selectedStore || !readStateStore || !guildStore) return
+			if (
+				typeof sortedStore.getFastListGuildFolders !== 'function' ||
+				typeof expandedStore.getExpandedFolders !== 'function'
+			) {
+				console.warn('[Column Folders] Required Discord folder-store methods were not found; skipping patches.')
+				return
+			}
 			activated = true
 			try {
 				cleanup(
