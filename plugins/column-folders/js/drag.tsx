@@ -395,45 +395,11 @@ export const dragging = () => drag != null || starting
 
 export function DragLayer() {
 	const R = rea()
-	const id = useDragging()
-	const last = useRef<any>(null)
-	if (id != null) last.current = nodeOf(id) ?? last.current
 	const px = R.useSharedValue(0)
 	const py = R.useSharedValue(0)
 	const show = R.useSharedValue(0)
 	const small = R.useSharedValue(0)
 	sv = { px, py, show, small }
-	const ghost = R.useAnimatedStyle(
-		worklet(
-			'function bfGhost(){const{px,py,s,m}=this.__closure;const k=1-0.67*m.value;return{opacity:s.value,transform:[{translateX:px.value-36+10*m.value},{translateY:py.value-30-10*m.value},{scale:k}]};}',
-			{ px, py, s: show, m: small },
-			() => ({
-				opacity: show.value,
-				transform: [
-					{ translateX: px.value - 36 + 10 * small.value },
-					{ translateY: py.value - 30 - 10 * small.value },
-					{ scale: 1 - 0.67 * small.value },
-				],
-			}),
-		),
-	)
-	const AView = R.default.View
-	const n = last.current
-	let preview: any = null
-	if (n?.type === 'folder' && ui.Folder) {
-		const f = S.SortedGuildStore.getGuildFolderById?.(n.id)
-		preview = createElement(ui.Folder, {
-			id: n.id,
-			expanded: false,
-			name: f?.folderName ?? n.name,
-			color: f?.folderColor ?? n.color,
-			childNodes: n.children,
-			isDragPreview: true,
-			hideExpandedChildren: true,
-		})
-	} else if (n && ui.Guild) {
-		preview = createElement(ui.Guild, { guildId: n.id, isDragPreview: true })
-	}
 	return (
 		<View
 			ref={v => {
@@ -442,16 +408,7 @@ export function DragLayer() {
 			collapsable={false}
 			pointerEvents="none"
 			style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
-		>
-			<AView
-				style={[
-					{ position: 'absolute', left: 0, top: 0, width: 72, height: 60 },
-					ghost,
-				]}
-			>
-				{preview}
-			</AView>
-		</View>
+		/>
 	)
 }
 
