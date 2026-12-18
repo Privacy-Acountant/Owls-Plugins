@@ -28,6 +28,14 @@ function Page() {
 	const s = useOptions()
 	const [duration, setDuration] = useState(s.animationDuration)
 	const set = (v: Partial<Options>) => storage.set(v)
+	const updateDuration = (value: number) => {
+		setDuration(Math.max(50, Math.min(800, Math.round(value))))
+	}
+	const saveDuration = (value: number) => {
+		const next = Math.max(50, Math.min(800, Math.round(value)))
+		setDuration(next)
+		void storage.set({ animationDuration: next })
+	}
 	const off = !s.sidebar
 
 	return (
@@ -60,15 +68,16 @@ function Page() {
 					<Slider
 						minimumValue={50}
 						maximumValue={800}
+						minValue={50}
+						maxValue={800}
 						step={10}
 						value={duration}
-						onValueChange={(animationDuration: number) => {
-							const next = Math.round(animationDuration)
-							setDuration(next)
-							set({ animationDuration: next })
-						}}
+						onValueChange={updateDuration}
+						onChange={updateDuration}
+						onSlidingComplete={saveDuration}
+						onChangeEnd={saveDuration}
 						disabled={off || !s.animate}
-					/>
+				/>
 				</TableRowGroup>
 
 				<TableRadioGroup
