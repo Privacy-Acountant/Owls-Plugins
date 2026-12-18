@@ -18,6 +18,7 @@ export function Settings({
 function Page() {
 	const {
 		Stack,
+		Slider,
 		TableRadioGroup,
 		TableRadioRow,
 		TableRowGroup,
@@ -44,6 +45,18 @@ function Page() {
 						value={s.animate}
 						onValueChange={(animate: boolean) => set({ animate })}
 					/>
+					<TableRowGroup title={`Animation duration · ${s.animationDuration} ms`}>
+						<Slider
+							minimumValue={50}
+							maximumValue={800}
+							step={10}
+							value={s.animationDuration}
+							onValueChange={(animationDuration: number) =>
+								set({ animationDuration: Math.round(animationDuration) })
+							}
+							disabled={off || !s.animate}
+						/>
+					</TableRowGroup>
 					<TableSwitchRow
 						label="Swipe to close"
 						subLabel="Swipe left on the sidebar to close it"
