@@ -77,7 +77,7 @@ function Page() {
 						onSlidingComplete={saveDuration}
 						onChangeEnd={saveDuration}
 						disabled={off || !s.animate}
-				/>
+					/>
 				</TableRowGroup>
 
 				<TableRadioGroup
