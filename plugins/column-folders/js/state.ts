@@ -147,12 +147,12 @@ const key = (l: Group[]) =>
 let turn = 0
 
 let progress = 0
-let animationTimer: ReturnType<typeof setTimeout> | undefined
+let animationFrame: number | undefined
 
 function animate(open: boolean, instant: boolean) {
-	if (animationTimer) {
-		clearTimeout(animationTimer)
-		animationTimer = undefined
+	if (animationFrame !== undefined) {
+		cancelAnimationFrame(animationFrame)
+		animationFrame = undefined
 	}
 	const target = open ? 1 : 0
 	if (instant || !opts().animate) {
@@ -162,20 +162,18 @@ function animate(open: boolean, instant: boolean) {
 	}
 	const start = progress
 	const duration = Math.max(50, Math.min(800, opts().animationDuration ?? 216))
-	const steps = Math.max(3, Math.round(duration / 18))
-	const interval = duration / steps
-	let step = 0
-	const tick = () => {
-		step++
-		const t = Math.min(step / steps, 1)
-		// Ease-out interpolation using ordinary React renders and View styles.
+	let startedAt: number | undefined
+	const tick = (now: number) => {
+		if (startedAt === undefined) startedAt = now
+		const t = Math.min((now - startedAt) / duration, 1)
+		// Drive updates from the display refresh cycle for steadier frame pacing.
 		const eased = 1 - (1 - t) * (1 - t)
 		progress = start + (target - start) * eased
 		emit()
-		if (step < steps) animationTimer = setTimeout(tick, interval)
-		else animationTimer = undefined
+		if (t < 1) animationFrame = requestAnimationFrame(tick)
+		else animationFrame = undefined
 	}
-	tick()
+	animationFrame = requestAnimationFrame(tick)
 }
 
 export function refresh(instant = false) {
@@ -286,7 +284,7 @@ export function init() {
 		D.unsubscribe('SET_GUILD_FOLDER_EXPANDED', onToggleSet)
 		D.unsubscribe('CHANNEL_SELECT', onSelect)
 		if (closing) clearTimeout(closing)
-		if (animationTimer) clearTimeout(animationTimer)
+		if (animationFrame !== undefined) cancelAnimationFrame(animationFrame)
 		if (railOff) clearTimeout(railOff)
 		if (custom) {
 			custom = false
