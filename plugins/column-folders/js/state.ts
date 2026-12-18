@@ -161,7 +161,9 @@ function animate(open: boolean, instant: boolean) {
 		return
 	}
 	const start = progress
-	const steps = 12
+	const duration = Math.max(50, Math.min(800, opts().animationDuration ?? 216))
+	const steps = Math.max(3, Math.round(duration / 18))
+	const interval = duration / steps
 	let step = 0
 	const tick = () => {
 		step++
@@ -170,7 +172,7 @@ function animate(open: boolean, instant: boolean) {
 		const eased = 1 - (1 - t) * (1 - t)
 		progress = start + (target - start) * eased
 		emit()
-		if (step < steps) animationTimer = setTimeout(tick, 18)
+		if (step < steps) animationTimer = setTimeout(tick, interval)
 		else animationTimer = undefined
 	}
 	tick()
@@ -210,7 +212,7 @@ export function refresh(instant = false) {
 						display = []
 						emit()
 					}
-				}, 216)
+				}, Math.max(50, Math.min(800, opts().animationDuration ?? 216)))
 		}
 	}
 	emit()

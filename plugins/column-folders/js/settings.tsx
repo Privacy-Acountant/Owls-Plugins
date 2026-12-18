@@ -18,6 +18,7 @@ export function Settings({
 function Page() {
 	const {
 		Stack,
+		Slider,
 		TableRadioGroup,
 		TableRadioRow,
 		TableRowGroup,
@@ -50,6 +51,19 @@ function Page() {
 						disabled={off}
 						value={s.swipe}
 						onValueChange={(swipe: boolean) => set({ swipe })}
+					/>
+				</TableRowGroup>
+
+				<TableRowGroup title={`Animation duration · ${s.animationDuration} ms`}>
+					<Slider
+						minimumValue={50}
+						maximumValue={800}
+						step={10}
+						value={s.animationDuration}
+						onValueChange={(animationDuration: number) =>
+							set({ animationDuration: Math.round(animationDuration) })
+						}
+						disabled={off || !s.animate}
 					/>
 				</TableRowGroup>
 

@@ -7,6 +7,7 @@ export type Header = 'always' | 'never' | 'many'
 export interface Options {
 	sidebar: boolean
 	animate: boolean
+	animationDuration: number
 	rail: RailLook
 	header: Header
 	names: boolean
@@ -21,6 +22,7 @@ export interface Options {
 export const defaults: Options = {
 	sidebar: true,
 	animate: true,
+	animationDuration: 216,
 	rail: 'icons',
 	header: 'always',
 	names: true,
