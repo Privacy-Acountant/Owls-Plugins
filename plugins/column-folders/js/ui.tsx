@@ -55,8 +55,9 @@ export function Home({ real, p }: { real: any; p: any }) {
 	}, [drawer])
 	return (
 		<>
-			{createElement(real, p)}
+			{/* Render the column first so the server rail draws over it while it is tucked underneath. */}
 			{!drawer && <Sidebar w={w} />}
+			{createElement(real, p)}
 			{!drawer && <DragLayer />}
 		</>
 	)
@@ -86,7 +87,7 @@ function Sidebar({ w }: { w: number }) {
 			style={{
 				position: 'absolute', top: 0, bottom: 0, left: w, width: w,
 				opacity: progress,
-				transform: [{ translateX: w * (1 - progress) }],
+				transform: [{ translateX: -w * (1 - progress) }],
 			}}
 			pointerEvents={list.length ? 'auto' : 'none'}
 		>
