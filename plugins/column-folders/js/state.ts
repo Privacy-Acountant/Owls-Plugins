@@ -102,6 +102,11 @@ export const useDisplay = () => {
 	return display
 }
 
+export const useAnimationProgress = () => {
+	useSyncExternalStore(sub, () => ver)
+	return progress
+}
+
 export const isShown = (id: number) => shown.some(g => g.id === id)
 
 const touch = (id: number) => {
@@ -141,9 +146,34 @@ const key = (l: Group[]) =>
 
 let turn = 0
 
-function animate(_open: boolean, _instant: boolean) {
-	// The sidebar now uses native Views to avoid Reanimated's incompatible
-	// animated wrapper on this Valenced runtime.
+let progress = 0
+let animationTimer: ReturnType<typeof setTimeout> | undefined
+
+function animate(open: boolean, instant: boolean) {
+	if (animationTimer) {
+		clearTimeout(animationTimer)
+		animationTimer = undefined
+	}
+	const target = open ? 1 : 0
+	if (instant || !opts().animate) {
+		progress = target
+		emit()
+		return
+	}
+	const start = progress
+	const steps = 12
+	let step = 0
+	const tick = () => {
+		step++
+		const t = Math.min(step / steps, 1)
+		// Ease-out interpolation using ordinary React renders and View styles.
+		const eased = 1 - (1 - t) * (1 - t)
+		progress = start + (target - start) * eased
+		emit()
+		if (step < steps) animationTimer = setTimeout(tick, 18)
+		else animationTimer = undefined
+	}
+	tick()
 }
 
 export function refresh(instant = false) {
@@ -180,7 +210,7 @@ export function refresh(instant = false) {
 						display = []
 						emit()
 					}
-				}, 220)
+				}, 216)
 		}
 	}
 	emit()
@@ -254,6 +284,7 @@ export function init() {
 		D.unsubscribe('SET_GUILD_FOLDER_EXPANDED', onToggleSet)
 		D.unsubscribe('CHANNEL_SELECT', onSelect)
 		if (closing) clearTimeout(closing)
+		if (animationTimer) clearTimeout(animationTimer)
 		if (railOff) clearTimeout(railOff)
 		if (custom) {
 			custom = false

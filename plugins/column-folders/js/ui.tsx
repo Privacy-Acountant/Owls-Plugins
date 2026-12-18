@@ -10,7 +10,7 @@ import {
 	useRef,
 	useSyncExternalStore,
 } from 'react'
-import { Animated, Dimensions, ScrollView, StyleSheet, View } from 'react-native'
+import { Dimensions, ScrollView, StyleSheet, View } from 'react-native'
 import { buzz, gh, menus, ui } from './discord'
 import {
 	begin,
@@ -25,7 +25,7 @@ import {
 	useDragging,
 } from './drag'
 import { icon } from './icon'
-import { closeAll, homeItem, useDisplay } from './state'
+import { closeAll, homeItem, useAnimationProgress, useDisplay } from './state'
 import { useOptions } from './store'
 import type { Group } from './state'
 
@@ -76,27 +76,17 @@ export function Panel(p: any) {
 function Sidebar({ w }: { w: number }) {
 	const o = useOptions()
 	const list = useDisplay()
+	const progress = useAnimationProgress()
 	const top = SafeArea.useSafeAreaInsets().top
-	const progress = useRef(new Animated.Value(0)).current
-	useEffect(() => {
-		const animation = Animated.timing(progress, {
-			toValue: list.length ? 1 : 0,
-			duration: 220,
-			useNativeDriver: true,
-		})
-		animation.start()
-		return () => animation.stop()
-	}, [list.length, progress])
-
 	const many = list.length > 1
 	const header = o.header === 'always' || (o.header === 'many' && many)
 
 	const body = (
-		<Animated.View
+		<View
 			style={{
 				position: 'absolute', top: 0, bottom: 0, left: w, width: w,
 				opacity: progress,
-				transform: [{ translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [w, 0] }) }],
+				transform: [{ translateX: w * (1 - progress) }],
 			}}
 			pointerEvents={list.length ? 'auto' : 'none'}
 		>
@@ -123,7 +113,7 @@ function Sidebar({ w }: { w: number }) {
 					/>
 				))}
 			</ScrollView>
-		</Animated.View>
+		</View>
 	)
 
 	return (
