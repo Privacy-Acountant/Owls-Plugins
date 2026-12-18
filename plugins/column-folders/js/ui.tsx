@@ -10,7 +10,7 @@ import {
 	useRef,
 	useSyncExternalStore,
 } from 'react'
-import { Dimensions, ScrollView, StyleSheet, View } from 'react-native'
+import { Animated, Dimensions, ScrollView, StyleSheet, View } from 'react-native'
 import { buzz, gh, menus, ui } from './discord'
 import {
 	begin,
@@ -77,13 +77,27 @@ function Sidebar({ w }: { w: number }) {
 	const o = useOptions()
 	const list = useDisplay()
 	const top = SafeArea.useSafeAreaInsets().top
+	const progress = useRef(new Animated.Value(0)).current
+	useEffect(() => {
+		const animation = Animated.timing(progress, {
+			toValue: list.length ? 1 : 0,
+			duration: 220,
+			useNativeDriver: true,
+		})
+		animation.start()
+		return () => animation.stop()
+	}, [list.length, progress])
 
 	const many = list.length > 1
 	const header = o.header === 'always' || (o.header === 'many' && many)
 
 	const body = (
-		<View
-			style={{ position: 'absolute', top: 0, bottom: 0, left: w, width: w }}
+		<Animated.View
+			style={{
+				position: 'absolute', top: 0, bottom: 0, left: w, width: w,
+				opacity: progress,
+				transform: [{ translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [w, 0] }) }],
+			}}
 			pointerEvents={list.length ? 'auto' : 'none'}
 		>
 			<ScrollView
@@ -109,7 +123,7 @@ function Sidebar({ w }: { w: number }) {
 					/>
 				))}
 			</ScrollView>
-		</View>
+		</Animated.View>
 	)
 
 	return (
