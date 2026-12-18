@@ -180,7 +180,7 @@ export function refresh(instant = false) {
 						display = []
 						emit()
 					}
-				}, timing(false).duration + 40)
+				}, 0)
 		}
 	}
 	emit()
