@@ -68,9 +68,10 @@ export function Panel(p: any) {
 	const drawer = usesDrawer()
 	const base = (StyleSheet.flatten(p.style)?.left as number) ?? w
 	const list = useDisplay()
+	const progress = useAnimationProgress()
 	return createElement(View, {
 		...p,
-		style: [p.style, { left: drawer ? base : base + (list.length ? w * useAnimationProgress() : 0) }],
+		style: [p.style, { left: drawer ? base : base + (list.length ? w * progress : 0) }],
 	})
 }
 
