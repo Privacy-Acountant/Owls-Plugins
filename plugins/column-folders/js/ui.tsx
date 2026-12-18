@@ -11,7 +11,7 @@ import {
 	useSyncExternalStore,
 } from 'react'
 import { Dimensions, ScrollView, StyleSheet, View } from 'react-native'
-import { buzz, gh, menus, rea, timing, ui, worklet } from './discord'
+import { buzz, gh, menus, ui } from './discord'
 import {
 	begin,
 	DragLayer,
@@ -25,7 +25,7 @@ import {
 	useDragging,
 } from './drag'
 import { icon } from './icon'
-import { closeAll, homeItem, prog, useDisplay } from './state'
+import { closeAll, homeItem, useDisplay } from './state'
 import { useOptions } from './store'
 import type { Group } from './state'
 
@@ -74,20 +74,15 @@ export function Panel(p: any) {
 }
 
 function Sidebar({ w }: { w: number }) {
-	const R = rea()
 	const o = useOptions()
 	const list = useDisplay()
 	const top = SafeArea.useSafeAreaInsets().top
 
-	const seen = useRef(0)
-	const fade = seen.current > 0
-	seen.current = list.length
-	const AView = R.default.View
 	const many = list.length > 1
 	const header = o.header === 'always' || (o.header === 'many' && many)
 
 	const body = (
-		<AView
+		<View
 			style={{ position: 'absolute', top: 0, bottom: 0, left: w, width: w }}
 			pointerEvents={list.length ? 'auto' : 'none'}
 		>
@@ -111,12 +106,10 @@ function Sidebar({ w }: { w: number }) {
 						names={o.names}
 						first={i === 0}
 						w={w}
-						R={R}
-						fade={fade}
 					/>
 				))}
 			</ScrollView>
-		</AView>
+		</View>
 	)
 
 	return (
@@ -128,26 +121,14 @@ function Sidebar({ w }: { w: number }) {
 
 function Swipe({ w, children }: { w: number; children: any }) {
 	const G = gh()
-	const R = rea()
-	const progress = prog()
-	const start = useRef(1)
 	const gesture = useMemo(() => {
 		if (!G?.Gesture) return null
 		return G.Gesture.Pan()
 			.runOnJS(true)
 			.activeOffsetX([-14, 9999])
 			.failOffsetY([-12, 12])
-			.onStart(() => {
-				start.current = progress.value
-			})
-			.onUpdate((e: any) => {
-				const dx = Math.min(0, e.translationX)
-				progress.value = Math.max(0, start.current + dx / w)
-			})
 			.onEnd((e: any) => {
-				const shut = e.translationX < -w * 0.4 || e.velocityX < -600
-				if (shut) closeAll()
-				else progress.value = R.withTiming(1, timing(true))
+				if (e.translationX < -w * 0.4 || e.velocityX < -600) closeAll()
 			})
 	}, [G, w])
 	if (!gesture) return children
@@ -160,34 +141,21 @@ function Folder({
 	names,
 	first,
 	w,
-	R,
-	fade,
 }: {
 	g: Group
 	header: boolean
 	names: boolean
 	first: boolean
 	w: number
-	R: any
-	fade: boolean
 }) {
 	const Guild = ui.Guild
 	const F = ui.Folder
 	const Text = (Design as any).Text
-	const AView = R.default.View
-	const enter = useMemo(
-		() =>
-			fade ? R.FadeIn?.duration(170).easing(timing(true).easing) : undefined,
-		[],
-	)
-	const leave = useMemo(() => R.FadeOut?.duration(110), [])
 	const bg = useFolderColor(g.color)
 	const label = header && names && !!g.name && Text
 	const lifted = useDragging() === g.id
 	return (
-		<AView
-			entering={enter}
-			exiting={leave}
+		<View
 			style={{
 				width: w,
 				alignItems: 'center',
@@ -245,7 +213,7 @@ function Folder({
 						{createElement(Guild, { guildId: id })}
 					</Hold>
 				))}
-		</AView>
+		</View>
 	)
 }
 
