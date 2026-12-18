@@ -130,6 +130,32 @@
           }
         }
       }
+    },
+    "com.privacy-accountant.column-folders": {
+      "name": "Column Folders",
+      "description": "Opens expanded server folders in a separate column beside the server rail.",
+      "author": "Privacy-Acountant",
+      "contributors": [
+        "mlemception (upstream Better Folders code and design)"
+      ],
+      "channels": {
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "url": "https://privacy-acountant.github.io/Owls-Plugins/pool/com.privacy-accountant.column-folders@0.1.0.zip",
+          "sha256": "79ec0f2d2ce332576061cfa8275b543b1d079589d95dd946e1ce9d4db8efb3a3",
+          "size": 10047,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": ">=358.15"
+            }
+          }
+        }
+      }
     }
   }
 }
