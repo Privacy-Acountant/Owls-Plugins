@@ -63,37 +63,21 @@ export function Home({ real, p }: { real: any; p: any }) {
 }
 
 export function Panel(p: any) {
-	const R = rea()
 	const w = railWidth()
 	const drawer = usesDrawer()
 	const base = (StyleSheet.flatten(p.style)?.left as number) ?? w
-	const progress = prog()
-	const shift = R.useAnimatedStyle(
-		worklet(
-			'function bfPanel(){const{p,b,w,off}=this.__closure;return{left:off?b:b+p.value*w};}',
-			{ p: progress, b: base, w, off: drawer },
-			() => ({ left: drawer ? base : base + progress.value * w }),
-		),
-	)
-	return createElement(R.default.View, { ...p, style: [p.style, shift] })
+	const list = useDisplay()
+	return createElement(View, {
+		...p,
+		style: [p.style, { left: drawer ? base : base + (list.length ? w : 0) }],
+	})
 }
 
 function Sidebar({ w }: { w: number }) {
 	const R = rea()
 	const o = useOptions()
 	const list = useDisplay()
-	const progress = prog()
 	const top = SafeArea.useSafeAreaInsets().top
-	const look = R.useAnimatedStyle(
-		worklet(
-			'function bfSide(){const{p,w}=this.__closure;const v=p.value;return{opacity:0.35+0.65*v,transform:[{translateX:(v-1)*w*0.22}]};}',
-			{ p: progress, w },
-			() => ({
-				opacity: 0.35 + 0.65 * progress.value,
-				transform: [{ translateX: (progress.value - 1) * w * 0.22 }],
-			}),
-		),
-	)
 
 	const seen = useRef(0)
 	const fade = seen.current > 0
@@ -104,10 +88,7 @@ function Sidebar({ w }: { w: number }) {
 
 	const body = (
 		<AView
-			style={[
-				{ position: 'absolute', top: 0, bottom: 0, left: w, width: w },
-				look,
-			]}
+			style={{ position: 'absolute', top: 0, bottom: 0, left: w, width: w }}
 			pointerEvents={list.length ? 'auto' : 'none'}
 		>
 			<ScrollView
