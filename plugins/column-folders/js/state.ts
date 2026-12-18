@@ -284,6 +284,7 @@ export function init() {
 		D.unsubscribe('SET_GUILD_FOLDER_EXPANDED', onToggleSet)
 		D.unsubscribe('CHANNEL_SELECT', onSelect)
 		if (closing) clearTimeout(closing)
+		if (animationTimer) clearTimeout(animationTimer)
 		if (railOff) clearTimeout(railOff)
 		if (custom) {
 			custom = false
