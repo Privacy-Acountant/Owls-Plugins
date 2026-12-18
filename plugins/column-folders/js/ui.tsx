@@ -9,9 +9,10 @@ import {
 	useEffect,
 	useMemo,
 	useRef,
+	useState,
 	useSyncExternalStore,
 } from 'react'
-import { Dimensions, FlatList, StyleSheet, View } from 'react-native'
+import { Dimensions, ScrollView, StyleSheet, View } from 'react-native'
 import { buzz, gh, menus, ui } from './discord'
 import {
 	begin,
@@ -116,26 +117,10 @@ function Sidebar({ w }: { w: number }) {
 			}}
 			pointerEvents={list.length ? 'auto' : 'none'}
 		>
-			<FlatList
+			<ScrollView
 				ref={(v: any) => {
 					scroller.ref = v
 				}}
-				data={list}
-				keyExtractor={(g: Group) => String(g.id)}
-				renderItem={({ item: g, index: i }: any) => (
-					<Folder
-						g={g}
-						header={header}
-						names={o.names}
-						first={i === 0}
-						w={w}
-					/>
-				)}
-				initialNumToRender={8}
-				maxToRenderPerBatch={6}
-					windowSize={5}
-				updateCellsBatchingPeriod={32}
-				removeClippedSubviews={false}
 				onScroll={(e: any) => {
 					scroller.y = e.nativeEvent.contentOffset.y
 				}}
@@ -143,7 +128,18 @@ function Sidebar({ w }: { w: number }) {
 				showsVerticalScrollIndicator={false}
 				contentContainerStyle={{ paddingTop: top, paddingBottom: 96 }}
 				overScrollMode="never"
-			/>
+			>
+				{list.map((g, i) => (
+					<Folder
+						key={g.id}
+						g={g}
+						header={header}
+						names={o.names}
+						first={i === 0}
+						w={w}
+					/>
+				))}
+			</ScrollView>
 		</View>
 	)
 
@@ -242,13 +238,38 @@ const Folder = memo(function Folder({
 					{g.name}
 				</Text>
 			)}
-			{Guild &&
-				g.guildIds.map(id => (
-					<Hold key={id} w={w} guildId={id}>
-						{createElement(Guild, { guildId: id })}
-					</Hold>
-				))}
+			{Guild && <GuildRows ids={g.guildIds} w={w} Guild={Guild} />}
 		</View>
+	)
+})
+
+const GuildRows = memo(function GuildRows({
+	ids,
+	w,
+	Guild,
+}: {
+	ids: string[]
+	w: number
+	Guild: any
+}) {
+	// Spread mounting work across frames so large folders don't create every
+	// server icon and long-press gesture in one expensive render.
+	const [visible, setVisible] = useState(8)
+	useEffect(() => {
+		if (visible >= ids.length) return
+		const frame = requestAnimationFrame(() => {
+			setVisible(current => Math.min(ids.length, current + 4))
+		})
+		return () => cancelAnimationFrame(frame)
+	}, [ids, visible])
+	return (
+		<>
+			{ids.slice(0, visible).map(id => (
+				<Hold key={id} w={w} guildId={id}>
+					{createElement(Guild, { guildId: id })}
+				</Hold>
+			))}
+		</>
 	)
 })
 
