@@ -9,6 +9,7 @@ import {
 	useEffect,
 	useMemo,
 	useRef,
+	useState,
 	useSyncExternalStore,
 } from 'react'
 import { Dimensions, ScrollView, StyleSheet, View } from 'react-native'
@@ -237,13 +238,38 @@ const Folder = memo(function Folder({
 					{g.name}
 				</Text>
 			)}
-			{Guild &&
-				g.guildIds.map(id => (
-					<Hold key={id} w={w} guildId={id}>
-						{createElement(Guild, { guildId: id })}
-					</Hold>
-				))}
+			{Guild && <GuildRows ids={g.guildIds} w={w} Guild={Guild} />}
 		</View>
+	)
+})
+
+const GuildRows = memo(function GuildRows({
+	ids,
+	w,
+	Guild,
+}: {
+	ids: string[]
+	w: number
+	Guild: any
+}) {
+	// Spread mounting work across frames so large folders don't create every
+	// server icon and long-press gesture in one expensive render.
+	const [visible, setVisible] = useState(8)
+	useEffect(() => {
+		if (visible >= ids.length) return
+		const frame = requestAnimationFrame(() => {
+			setVisible(current => Math.min(ids.length, current + 4))
+		})
+		return () => cancelAnimationFrame(frame)
+	}, [ids, visible])
+	return (
+		<>
+			{ids.slice(0, visible).map(id => (
+				<Hold key={id} w={w} guildId={id}>
+					{createElement(Guild, { guildId: id })}
+				</Hold>
+			))}
+		</>
 	)
 })
 
