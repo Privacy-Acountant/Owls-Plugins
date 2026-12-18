@@ -2,7 +2,7 @@ import { Dispatcher } from '@valenced/discord/common/flux'
 import { Stores } from '@valenced/discord/flux'
 import { instead } from '@valenced/patcher'
 import { useSyncExternalStore } from 'react'
-import { loadRail, rea, timing } from './discord'
+import { loadRail } from './discord'
 import { listen, opts } from './store'
 
 const S: any = new Proxy({}, { get: (_, k) => (Stores as any)[k] })
@@ -76,13 +76,6 @@ export function hideOpen() {
 	})
 }
 
-let progress: any
-
-export const prog = () => {
-	if (!progress) progress = rea().makeMutable(0)
-	return progress
-}
-
 let shown: Group[] = []
 let display: Group[] = []
 let ver = 0
@@ -148,10 +141,9 @@ const key = (l: Group[]) =>
 
 let turn = 0
 
-function animate(open: boolean, instant: boolean) {
-	const to = open ? 1 : 0
-	if (instant || !opts().animate) prog().value = to
-	else prog().value = rea().withTiming(to, timing(open))
+function animate(_open: boolean, _instant: boolean) {
+	// The sidebar now uses native Views to avoid Reanimated's incompatible
+	// animated wrapper on this Valenced runtime.
 }
 
 export function refresh(instant = false) {
@@ -188,7 +180,7 @@ export function refresh(instant = false) {
 						display = []
 						emit()
 					}
-				}, timing(false).duration + 40)
+				}, 0)
 		}
 	}
 	emit()
@@ -269,7 +261,6 @@ export function init() {
 		}
 		shown = []
 		display = []
-		if (progress) progress.value = 0
 		emit()
 	}
 }
