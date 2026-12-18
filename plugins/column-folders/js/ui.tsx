@@ -70,7 +70,7 @@ export function Panel(p: any) {
 	const list = useDisplay()
 	return createElement(View, {
 		...p,
-		style: [p.style, { left: drawer ? base : base + (list.length ? w : 0) }],
+		style: [p.style, { left: drawer ? base : base + (list.length ? w * useAnimationProgress() : 0) }],
 	})
 }
 
