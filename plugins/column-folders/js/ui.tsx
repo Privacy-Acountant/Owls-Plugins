@@ -26,7 +26,7 @@ import {
 	useDragging,
 } from './drag'
 import { icon } from './icon'
-import { closeAll, homeItem, useAnimationProgress, useDisplay } from './state'
+import { addAnimationListener, closeAll, getAnimationProgress, homeItem, useDisplay } from './state'
 import { useOptions } from './store'
 import type { Group } from './state'
 
@@ -69,9 +69,19 @@ export function Panel(p: any) {
 	const drawer = usesDrawer()
 	const base = (StyleSheet.flatten(p.style)?.left as number) ?? w
 	const list = useDisplay()
-	const progress = useAnimationProgress()
+	const progress = getAnimationProgress()
+	const panelRef = useRef<any>(null)
+	useEffect(
+		() => addAnimationListener(value => {
+			panelRef.current?.setNativeProps?.({
+				style: { left: drawer ? base : base + (list.length ? w * value : 0) },
+			})
+		}),
+		[base, drawer, list.length, w],
+	)
 	return createElement(View, {
 		...p,
+		ref: panelRef,
 		style: [p.style, { left: drawer ? base : base + (list.length ? w * progress : 0) }],
 	})
 }
@@ -79,13 +89,26 @@ export function Panel(p: any) {
 function Sidebar({ w }: { w: number }) {
 	const o = useOptions()
 	const list = useDisplay()
-	const progress = useAnimationProgress()
+	const progress = getAnimationProgress()
+	const bodyRef = useRef<any>(null)
+	useEffect(
+		() => addAnimationListener(value => {
+			bodyRef.current?.setNativeProps?.({
+				style: {
+					opacity: value,
+					transform: [{ translateX: -w * (1 - value) }],
+				},
+			})
+		}),
+		[w],
+	)
 	const top = SafeArea.useSafeAreaInsets().top
 	const many = list.length > 1
 	const header = o.header === 'always' || (o.header === 'many' && many)
 
 	const body = (
 		<View
+			ref={bodyRef}
 			style={{
 				position: 'absolute', top: 0, bottom: 0, left: w, width: w,
 				opacity: progress,

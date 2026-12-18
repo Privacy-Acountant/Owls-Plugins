@@ -148,6 +148,18 @@ let turn = 0
 
 let progress = 0
 let animationFrame: number | undefined
+const animationListeners = new Set<(value: number) => void>()
+
+export const getAnimationProgress = () => progress
+
+export function addAnimationListener(listener: (value: number) => void) {
+	animationListeners.add(listener)
+	return () => animationListeners.delete(listener)
+}
+
+function updateAnimation(value: number) {
+	for (const listener of animationListeners) listener(value)
+}
 
 function animate(open: boolean, instant: boolean) {
 	if (animationFrame !== undefined) {
@@ -157,6 +169,7 @@ function animate(open: boolean, instant: boolean) {
 	const target = open ? 1 : 0
 	if (instant || !opts().animate) {
 		progress = target
+		updateAnimation(progress)
 		emit()
 		return
 	}
@@ -166,12 +179,15 @@ function animate(open: boolean, instant: boolean) {
 	const tick = (now: number) => {
 		if (startedAt === undefined) startedAt = now
 		const t = Math.min((now - startedAt) / duration, 1)
-		// Drive updates from the display refresh cycle for steadier frame pacing.
-		const eased = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
+		// Update native views directly; don't trigger a React tree render per frame.
+		const eased = 1 - (1 - t) * (1 - t)
 		progress = start + (target - start) * eased
-		emit()
+		updateAnimation(progress)
 		if (t < 1) animationFrame = requestAnimationFrame(tick)
-		else animationFrame = undefined
+		else {
+			animationFrame = undefined
+			emit()
+		}
 	}
 	animationFrame = requestAnimationFrame(tick)
 }
