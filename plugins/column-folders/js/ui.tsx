@@ -25,7 +25,7 @@ import {
 	useDragging,
 } from './drag'
 import { icon } from './icon'
-import { closeAll, homeItem, useDisplay } from './state'
+import { closeAll, homeItem, useAnimationProgress, useDisplay } from './state'
 import { useOptions } from './store'
 import type { Group } from './state'
 
@@ -76,13 +76,18 @@ export function Panel(p: any) {
 function Sidebar({ w }: { w: number }) {
 	const o = useOptions()
 	const list = useDisplay()
+	const progress = useAnimationProgress()
 	const top = SafeArea.useSafeAreaInsets().top
 	const many = list.length > 1
 	const header = o.header === 'always' || (o.header === 'many' && many)
 
 	const body = (
 		<View
-			style={{ position: 'absolute', top: 0, bottom: 0, left: w, width: w }}
+			style={{
+				position: 'absolute', top: 0, bottom: 0, left: w, width: w,
+				opacity: progress,
+				transform: [{ translateX: w * (1 - progress) }],
+			}}
 			pointerEvents={list.length ? 'auto' : 'none'}
 		>
 			<ScrollView
