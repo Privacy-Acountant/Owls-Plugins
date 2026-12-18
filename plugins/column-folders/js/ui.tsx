@@ -5,6 +5,7 @@ import { ReactNativeSafeAreaContext as SafeArea } from '@valenced/externals/reac
 import {
 	createElement,
 	Fragment,
+	memo,
 	useEffect,
 	useMemo,
 	useRef,
@@ -141,7 +142,7 @@ function Swipe({ w, children }: { w: number; children: any }) {
 	return <G.GestureDetector gesture={gesture}>{children}</G.GestureDetector>
 }
 
-function Folder({
+const Folder = memo(function Folder({
 	g,
 	header,
 	names,
@@ -221,7 +222,7 @@ function Folder({
 				))}
 		</View>
 	)
-}
+})
 
 const ICON = 48
 const ROW = 60
