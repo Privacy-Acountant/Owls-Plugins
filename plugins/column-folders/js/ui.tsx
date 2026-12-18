@@ -11,7 +11,7 @@ import {
 	useRef,
 	useSyncExternalStore,
 } from 'react'
-import { Dimensions, ScrollView, StyleSheet, View } from 'react-native'
+import { Dimensions, FlatList, StyleSheet, View } from 'react-native'
 import { buzz, gh, menus, ui } from './discord'
 import {
 	begin,
@@ -116,10 +116,26 @@ function Sidebar({ w }: { w: number }) {
 			}}
 			pointerEvents={list.length ? 'auto' : 'none'}
 		>
-			<ScrollView
+			<FlatList
 				ref={(v: any) => {
 					scroller.ref = v
 				}}
+				data={list}
+				keyExtractor={(g: Group) => String(g.id)}
+				renderItem={({ item: g, index: i }: any) => (
+					<Folder
+						g={g}
+						header={header}
+						names={o.names}
+						first={i === 0}
+						w={w}
+					/>
+				)}
+				initialNumToRender={8}
+				maxToRenderPerBatch={6}
+					windowSize={5}
+				updateCellsBatchingPeriod={32}
+				removeClippedSubviews={false}
 				onScroll={(e: any) => {
 					scroller.y = e.nativeEvent.contentOffset.y
 				}}
@@ -127,18 +143,7 @@ function Sidebar({ w }: { w: number }) {
 				showsVerticalScrollIndicator={false}
 				contentContainerStyle={{ paddingTop: top, paddingBottom: 96 }}
 				overScrollMode="never"
-			>
-				{list.map((g, i) => (
-					<Folder
-						key={g.id}
-						g={g}
-						header={header}
-						names={o.names}
-						first={i === 0}
-						w={w}
-					/>
-				))}
-			</ScrollView>
+			/>
 		</View>
 	)
 
