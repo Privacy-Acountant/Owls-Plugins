@@ -60,7 +60,7 @@ function scrambledText(
 ): ReactNode {
 	useSyncExternalStore(subscribeScramble, getVersion)
 	const unscrambled = useContext(Unscrambled)
-	const [props, ...rest] = args
+	const [props] = args
 	if (!isActive() || unscrambled) return Reflect.apply(original, this, args)
 	const children = scrambleChildren(props.children)
 	return Reflect.apply(original, this, [
@@ -238,23 +238,38 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 			),
 		)
 
-		// Keep the toggle attached to the chat header. ChannelActions is loaded
-		// consistently across supported chat layouts; insert it into its children
-		// rather than patching the SearchButton module, which may not resolve.
+		// IconActionButton is rendered inside the actual horizontal channel-header
+		// action row. Add the toggle beside the Search action, not to ChannelActions'
+		// outer wrapper (which places it on a separate line).
 		cleanup(
 			getModuleWithImportedPath<{ default: Render }>(
-				'modules/main_tabs_v2/native/channel/ChannelActions.tsx',
+				'modules/main_tabs_v2/native/shared_components/IconActionButton.tsx',
 				module => {
 					cleanup(
-						after(module, 'default', result => {
-							if (!isValidElement<Props>(result)) return result
-							return cloneElement(
-								result,
-								undefined,
-								<HeaderButton key="screenshot-scrambler-header-button" />,
-								...Children.toArray(result.props.children),
-							)
-						}),
+						instead(
+							module,
+							'default',
+							function (this: unknown, args, original) {
+								const [props, ...rest] = args
+								const result = Reflect.apply(original, this, args)
+								const icon = props?.IconComponent
+								const name =
+									typeof icon === 'function'
+										? icon.displayName || icon.name
+										: icon?.type?.displayName || icon?.type?.name
+								if (
+									typeof name !== 'string' ||
+									!/MagnifyingGlassIcon/i.test(name)
+								)
+									return result
+								return (
+									<Fragment>
+										<HeaderButton key="screenshot-scrambler-header-button" />
+										{result}
+									</Fragment>
+								)
+							},
+						),
 					)
 				},
 			),
