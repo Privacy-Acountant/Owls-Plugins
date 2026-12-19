@@ -119,9 +119,10 @@ function Sidebar({ w }: { w: number }) {
 			pointerEvents={list.length ? 'auto' : 'none'}
 		>
 			<ScrollView
+				style={{ flex: 1 }}
 				horizontal
 				showsHorizontalScrollIndicator={false}
-				contentContainerStyle={{ flexDirection: 'row', alignItems: 'stretch' }}
+				contentContainerStyle={{ flexGrow: 1, flexDirection: 'row', alignItems: 'stretch' }}
 				overScrollMode="never"
 				nestedScrollEnabled
 			>
