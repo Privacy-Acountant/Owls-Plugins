@@ -403,14 +403,23 @@ export const dragging = () => drag != null || starting
 
 export function DragLayer() {
 	const R = rea()
-	// Reanimated may not be available yet in some Valenced startup states.
-	// Do not let the optional drag preview take down the entire home panel.
-	if (!R?.useSharedValue || !R?.useAnimatedStyle || !R?.Animated?.View) return null
-	const px = R.useSharedValue(0)
-	const py = R.useSharedValue(0)
-	const show = R.useSharedValue(0)
-	const small = R.useSharedValue(0)
+	const animated = !!(R?.useSharedValue && R?.useAnimatedStyle && R?.Animated?.View)
+	const px = animated ? R.useSharedValue(0) : { value: 0 }
+	const py = animated ? R.useSharedValue(0) : { value: 0 }
+	const show = animated ? R.useSharedValue(0) : { value: 0 }
+	const small = animated ? R.useSharedValue(0) : { value: 0 }
 	sv = { px, py, show, small }
+	const Guild = ui.Guild
+	if (!animated) {
+		return (
+			<View
+				ref={v => { layer = v }}
+				collapsable={false}
+				pointerEvents="none"
+				style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 9999 }}
+			/>
+		)
+	}
 	const previewStyle = R.useAnimatedStyle(() => ({
 		opacity: show.value,
 		transform: [
@@ -419,33 +428,20 @@ export function DragLayer() {
 			{ scale: 1 - small.value * 0.12 },
 		],
 	}))
-	const Guild = ui.Guild
 	return (
 		<View
-			ref={v => {
-				layer = v
-			}}
+			ref={v => { layer = v }}
 			collapsable={false}
 			pointerEvents="none"
 			style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 9999 }}
 		>
 			<R.Animated.View
 				style={[
-					{
-						position: 'absolute',
-						left: 0,
-						top: 0,
-						width: 60,
-						height: 60,
-						alignItems: 'center',
-						justifyContent: 'center',
-					},
+					{ position: 'absolute', left: 0, top: 0, width: 60, height: 60, alignItems: 'center', justifyContent: 'center' },
 					previewStyle,
 				]}
 			>
-				{current != null && Guild
-					? createElement(Guild, { guildId: String(current) })
-					: null}
+				{current != null && Guild ? createElement(Guild, { guildId: String(current) }) : null}
 			</R.Animated.View>
 		</View>
 	)
