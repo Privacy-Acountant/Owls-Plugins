@@ -5,13 +5,7 @@ import {
 } from '@valenced/discord/actions'
 import { Design } from '@valenced/discord/design'
 import { useSyncExternalStore } from 'react'
-import {
-	Image,
-	Pressable,
-	ScrollView,
-	StyleSheet,
-	useWindowDimensions,
-} from 'react-native'
+import { ScrollView, useWindowDimensions } from 'react-native'
 import {
 	getVersion,
 	isActive,
@@ -94,51 +88,25 @@ export function openOptions() {
 	AlertActionCreators.openAlert(ALERT_KEY, <OptionsAlert />)
 }
 
-export function HeaderButton({ variant = 'default' }: { variant?: 'default' | 'server' } = {}) {
+export function HeaderButton(_props: { variant?: 'default' | 'server' } = {}) {
 	const current = useSettings()
 	useSyncExternalStore(subscribeScramble, getVersion)
 	const active = isActive()
 
 	if (!current.showButton) return null
+
+	// Use Discord's native design-system button in every header placement.
+	// This keeps sizing, spacing, colors and press feedback consistent with
+	// the surrounding Discord actions.
 	return (
-		<Pressable
+		<Design.IconButton
+			icon={getAssetIdByName('EyeSlashIcon')}
 			accessibilityRole="button"
 			accessibilityLabel={active ? 'Disable Screenshot Scrambler' : 'Enable Screenshot Scrambler'}
 			onPress={toggleScramble}
 			onLongPress={openOptions}
 			delayLongPress={500}
-			style={[
-				styles.button,
-				variant === 'server' && styles.serverButton,
-				active && (variant === 'server' ? styles.serverActive : styles.active),
-				variant === 'server' && active && styles.serverActiveIcon,
-			]}
-		>
-			<Image
-				source={getAssetIdByName('EyeSlashIcon')}
-				style={styles.icon}
-			/>
-		</Pressable>
+			variant={active ? 'active' : undefined}
+		/>
 	)
 }
-
-const styles = StyleSheet.create({
-	button: {
-		width: 32,
-		height: 32,
-		borderRadius: 16,
-		marginEnd: 8,
-		alignItems: 'center',
-		justifyContent: 'center',
-	},
-	active: { backgroundColor: '#5865f2' },
-	serverButton: {
-		width: 40,
-		height: 40,
-		borderRadius: 8,
-		marginEnd: 8,
-	},
-	serverActive: { backgroundColor: '#5865f2' },
-	serverActiveIcon: { tintColor: '#ffffff' },
-	icon: { width: 20, height: 20, tintColor: '#b5bac1' },
-})
