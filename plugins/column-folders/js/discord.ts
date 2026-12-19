@@ -82,7 +82,8 @@ export function worklet<T extends (...a: any[]) => any>(
 
 export function loadRail() {
 	if (ui.Guild && ui.Folder) return
-	const metro = valenced.modules.metro
+	const metro = typeof valenced !== 'undefined' ? valenced?.modules?.metro : undefined
+	if (!metro) return
 	const [, bar] = lookupModuleWithImportedPath(
 		'modules/guilds_bar/native/GuildsBar.tsx',
 	)
