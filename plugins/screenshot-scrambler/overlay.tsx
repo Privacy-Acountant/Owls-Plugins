@@ -106,7 +106,8 @@ export function HeaderButton(_props: { variant?: 'default' | 'server' } = {}) {
 			onPress={toggleScramble}
 			onLongPress={openOptions}
 			delayLongPress={500}
-			variant={active ? 'active' : undefined}
+			size="sm"
+			variant="tertiary"
 		/>
 	)
 }
