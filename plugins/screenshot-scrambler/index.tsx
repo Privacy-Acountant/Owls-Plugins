@@ -238,26 +238,29 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 			),
 		)
 
-		// The server channel-list header uses GuildSearchAndInvite, whose Invite
-		// action is rendered through IconButton with the GroupPlusIcon asset. Inject
-		// the same toggle immediately before that icon button, in its actual row.
+		// GuildSearchAndInvite imports IconButton as a default module object and
+		// renders its named IconButton export. Patch that nested component (not a
+		// property on the importer module) and identify the invite action by its
+		// accessibility label.
 		cleanup(
-			getModuleWithImportedPath<{ IconButton: Render }>(
+			getModuleWithImportedPath<{ IconButton: { IconButton: Render } }>(
 				'design/components/Button/native/IconButton.native.tsx',
 				module => {
+					const buttonModule = module.IconButton
+					if (!buttonModule?.IconButton) return
 					cleanup(
 						instead(
-							module,
+							buttonModule,
 							'IconButton',
 							function (this: unknown, args, original) {
 								const [props, ...rest] = args
 								const result = Reflect.apply(original, this, args)
-								const icon = props?.icon
-								const name =
-									typeof icon === 'function'
-										? icon.displayName || icon.name
-										: icon?.name || icon?.type?.displayName || icon?.type?.name
-								if (name !== 'GroupPlusIcon') return result
+								const label = props?.accessibilityLabel
+								if (
+									typeof label !== 'string' ||
+									!/(invite|add friends)/i.test(label)
+								)
+									return result
 								return (
 									<Fragment>
 										<HeaderButton key="screenshot-scrambler-server-header-button" />
