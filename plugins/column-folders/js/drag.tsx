@@ -165,7 +165,8 @@ function findSaver() {
 	if (saver) return saver
 	;[saver] = lookupModule(withProps<any>('saveGuildFolders'))
 	if (saver) return saver
-	const metro = valenced.modules.metro
+	const metro = typeof valenced !== 'undefined' ? valenced?.modules?.metro : undefined
+	if (!metro?.getModuleDependencies || !metro?.isModuleInitialized) return
 	const id = ui.gestureId
 	if (id == null) return
 	const deps = metro.getModuleDependencies(id) ?? []
@@ -402,6 +403,9 @@ export const dragging = () => drag != null || starting
 
 export function DragLayer() {
 	const R = rea()
+	// Reanimated may not be available yet in some Valenced startup states.
+	// Do not let the optional drag preview take down the entire home panel.
+	if (!R?.useSharedValue || !R?.useAnimatedStyle || !R?.Animated?.View) return null
 	const px = R.useSharedValue(0)
 	const py = R.useSharedValue(0)
 	const show = R.useSharedValue(0)
