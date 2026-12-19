@@ -202,14 +202,18 @@ export function moveNode(
 	combine = false,
 ) {
 	if (sourceId === targetId) return
-	;(Dispatcher as any).dispatch({
+	const dispatcher = Dispatcher as any
+	dispatcher.dispatch({
 		type: 'GUILD_MOVE_BY_ID',
 		sourceId,
 		targetId,
 		moveToBelow: below,
 		combine,
 	})
-	persist()
+	// Wait until Discord has processed GUILD_MOVE_BY_ID before reading the
+	// updated folder order for persistence.
+	if (typeof dispatcher.wait === 'function') dispatcher.wait(persist)
+	else Promise.resolve().then(persist)
 }
 
 export async function begin(id: string | number, x: number, y: number) {
