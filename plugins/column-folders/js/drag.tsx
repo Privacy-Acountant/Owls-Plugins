@@ -12,7 +12,7 @@ import {
 } from 'react'
 import { View } from 'react-native'
 import { menus, rea, ui, worklet } from './discord'
-import { railItem } from './state'
+import { railItem, refresh } from './state'
 
 const S: any = new Proxy({}, { get: (_, k) => (Stores as any)[k] })
 
@@ -212,7 +212,11 @@ export function moveNode(
 	})
 	// Let the dispatch finish and its store updates settle before saving.
 	// FluxDispatcher.wait() is only valid from inside an active dispatch.
-	setTimeout(persist, 0)
+	setTimeout(() => {
+		persist()
+		// Recompute the visible folder columns from Discord's updated tree.
+		refresh(false, true)
+	}, 0)
 }
 
 export async function begin(id: string | number, x: number, y: number) {
