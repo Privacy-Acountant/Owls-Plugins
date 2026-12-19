@@ -250,8 +250,8 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 							return cloneElement(
 								result,
 								undefined,
-								...Children.toArray(result.props.children),
 								<HeaderButton key="screenshot-scrambler-header-button" />,
+								...Children.toArray(result.props.children),
 							)
 						}),
 					)
