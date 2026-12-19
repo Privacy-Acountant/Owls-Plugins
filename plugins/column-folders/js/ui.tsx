@@ -98,6 +98,11 @@ export function Panel(p: any) {
 
 function Sidebar({ w }: { w: number }) {
 	const o = useOptions()
+	const G = gh()
+	const horizontalScrollGesture = useMemo(() => {
+		if (!G?.Gesture?.Native) return null
+		return G.Gesture.Native().disallowInterruption(true)
+	}, [G])
 	const list = useDisplay()
 	const { viewportWidth } = getColumnLayout(w, list.length)
 	const progress = getAnimationProgress()
@@ -138,16 +143,18 @@ function Sidebar({ w }: { w: number }) {
 			}}
 			pointerEvents={list.length ? 'auto' : 'none'}
 		>
-			<ScrollView
-				style={{ flex: 1 }}
-				horizontal
+			{horizontalScrollGesture ? (
+				<G.GestureDetector gesture={horizontalScrollGesture}>
+					<ScrollView
+						style={{ flex: 1 }}
+						horizontal
 				showsHorizontalScrollIndicator={false}
 				contentContainerStyle={{ width: w * list.length, flexGrow: 0, flexDirection: 'row', alignItems: 'stretch' }}
 				overScrollMode="never"
 				nestedScrollEnabled
 			>
-				{list.map(g => (
-					<FolderColumn
+						{list.map(g => (
+							<FolderColumn
 						key={g.id}
 						g={g}
 						header={header}
@@ -157,8 +164,23 @@ function Sidebar({ w }: { w: number }) {
 						animate={o.animate && animateIds.has(g.id)}
 						duration={o.animationDuration ?? 216}
 					/>
-				))}
-			</ScrollView>
+						))}
+					</ScrollView>
+				</G.GestureDetector>
+			) : (
+				<ScrollView
+					style={{ flex: 1 }}
+					horizontal
+					showsHorizontalScrollIndicator={false}
+					contentContainerStyle={{ width: w * list.length, flexGrow: 0, flexDirection: 'row', alignItems: 'stretch' }}
+					overScrollMode="never"
+					nestedScrollEnabled
+				>
+					{list.map(g => (
+						<FolderColumn key={g.id} g={g} header={header} names={o.names} top={top} w={w} animate={o.animate && animateIds.has(g.id)} duration={o.animationDuration ?? 216} />
+					))}
+				</ScrollView>
+			)}
 		</View>
 	)
 	return (
