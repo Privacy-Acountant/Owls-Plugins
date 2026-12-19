@@ -120,7 +120,7 @@ function Page() {
 					/>
 					<TableSwitchRow
 						label="One folder at a time"
-						subLabel="Opening a folder closes the others"
+						subLabel="Turn off to keep multiple folders open in horizontally scrollable columns"
 						value={s.oneOpen}
 						onValueChange={(oneOpen: boolean) => set({ oneOpen })}
 					/>

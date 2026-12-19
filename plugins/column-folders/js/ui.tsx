@@ -111,41 +111,30 @@ function Sidebar({ w }: { w: number }) {
 		<View
 			ref={bodyRef}
 			style={{
-				position: 'absolute', top: 0, bottom: 0, left: w, width: w,
+				position: 'absolute', top: 0, bottom: 0, left: w,
+				width: Math.max(w, Dimensions.get('window').width - w),
 				opacity: progress,
 				transform: [{ translateX: -w * (1 - progress) }],
 			}}
 			pointerEvents={list.length ? 'auto' : 'none'}
 		>
 			<ScrollView
-				ref={(v: any) => {
-					scroller.ref = v
-				}}
-				onScroll={(e: any) => {
-					scroller.y = e.nativeEvent.contentOffset.y
-				}}
-				scrollEventThrottle={16}
-				showsVerticalScrollIndicator={false}
-				contentContainerStyle={{ paddingTop: top, paddingBottom: 96 }}
+				style={{ flex: 1 }}
+				horizontal
+				showsHorizontalScrollIndicator={false}
+				contentContainerStyle={{ flexGrow: 1, flexDirection: 'row', alignItems: 'stretch' }}
 				overScrollMode="never"
+				nestedScrollEnabled
 			>
-				{list.map((g, i) => (
-					<Folder
-						key={g.id}
-						g={g}
-						header={header}
-						names={o.names}
-						first={i === 0}
-						w={w}
-					/>
+				{list.map(g => (
+					<Folder key={g.id} g={g} header={header} names={o.names} top={top} w={w} />
 				))}
 			</ScrollView>
 		</View>
 	)
-
 	return (
 		<InSidebar.Provider value>
-			{o.swipe ? <Swipe w={w}>{body}</Swipe> : body}
+			{o.swipe && list.length <= 1 ? <Swipe w={w}>{body}</Swipe> : body}
 		</InSidebar.Provider>
 	)
 }
@@ -170,13 +159,13 @@ const Folder = memo(function Folder({
 	g,
 	header,
 	names,
-	first,
+	top,
 	w,
 }: {
 	g: Group
 	header: boolean
 	names: boolean
-	first: boolean
+	top: number
 	w: number
 }) {
 	const Guild = ui.Guild
@@ -186,15 +175,7 @@ const Folder = memo(function Folder({
 	const label = header && names && !!g.name && Text
 	const lifted = useDragging() === g.id
 	return (
-		<View
-			style={{
-				width: w,
-				alignItems: 'center',
-				marginTop: first ? 0 : GAP,
-				paddingTop: GAP / 2,
-				paddingBottom: GAP / 2,
-			}}
-		>
+		<View style={{ width: w, height: '100%', alignItems: 'center' }}>
 			<View
 				pointerEvents="none"
 				style={{
@@ -207,42 +188,54 @@ const Folder = memo(function Folder({
 					backgroundColor: bg,
 				}}
 			/>
-			{header && F && (
-				<Hold w={w} folder={g}>
-					<View style={{ height: HEAD, width: w, overflow: 'hidden' }}>
-						<View style={{ marginTop: (HEAD - ROW) / 2 }}>
-							<SideFolder
-								id={g.id}
-								expanded
-								name={g.name}
-								color={g.color ?? undefined}
-								childNodes={g.node.children}
-							/>
+			<ScrollView
+				style={{ flex: 1, width: w }}
+				contentContainerStyle={{
+					alignItems: 'center',
+					paddingTop: top + GAP / 2,
+					paddingBottom: 96 + GAP / 2,
+					minHeight: '100%',
+				}}
+				showsVerticalScrollIndicator={false}
+				nestedScrollEnabled
+				overScrollMode="never"
+			>
+				{header && F && (
+					<Hold w={w} folder={g}>
+						<View style={{ height: HEAD, width: w, overflow: 'hidden' }}>
+							<View style={{ marginTop: (HEAD - ROW) / 2 }}>
+								<SideFolder
+									id={g.id}
+									expanded
+									name={g.name}
+									color={g.color ?? undefined}
+									childNodes={g.node.children}
+								/>
+							</View>
 						</View>
-					</View>
-				</Hold>
-			)}
-			{label && (
-				<Text
-					variant="text-xxs/semibold"
-					color="text-muted"
-					numberOfLines={1}
-					style={{
-						opacity: lifted ? 0 : 1,
-						maxWidth: BG - 6,
-						marginTop: -3,
-						marginBottom: 3,
-						textAlign: 'center',
-					}}
-				>
-					{g.name}
-				</Text>
-			)}
-			{Guild && <GuildRows ids={g.guildIds} w={w} Guild={Guild} />}
+					</Hold>
+				)}
+				{label && (
+					<Text
+						variant="text-xxs/semibold"
+						color="text-muted"
+						numberOfLines={1}
+						style={{
+							opacity: lifted ? 0 : 1,
+							maxWidth: BG - 6,
+							marginTop: -3,
+							marginBottom: 3,
+							textAlign: 'center',
+						}}
+					>
+						{g.name}
+					</Text>
+				)}
+				{Guild && <GuildRows ids={g.guildIds} w={w} Guild={Guild} />}
+			</ScrollView>
 		</View>
 	)
 })
-
 const GuildRows = memo(function GuildRows({
 	ids,
 	w,
