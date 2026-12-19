@@ -94,7 +94,7 @@ export function openOptions() {
 	AlertActionCreators.openAlert(ALERT_KEY, <OptionsAlert />)
 }
 
-export function HeaderButton() {
+export function HeaderButton({ variant = 'default' }: { variant?: 'default' | 'server' } = {}) {
 	const current = useSettings()
 	useSyncExternalStore(subscribeScramble, getVersion)
 	const active = isActive()
@@ -107,7 +107,11 @@ export function HeaderButton() {
 			onPress={toggleScramble}
 			onLongPress={openOptions}
 			delayLongPress={500}
-			style={[styles.button, active && styles.active]}
+			style={[
+\t\t\t\tstyles.button,
+\t\t\t\tvariant === 'server' && styles.serverButton,
+\t\t\t\tactive && (variant === 'server' ? styles.serverActive : styles.active),
+\t\t\t]}
 		>
 			<Image
 				source={getAssetIdByName('EyeSlashIcon')}
@@ -127,5 +131,18 @@ const styles = StyleSheet.create({
 		justifyContent: 'center',
 	},
 	active: { backgroundColor: '#5865f2' },
+\tserverButton: {
+\t\twidth: 48,
+\t\theight: 48,
+\t\tborderRadius: 12,
+\t\tmarginEnd: 8,
+\t\tbackgroundColor: '#1e1f22',
+\t\tborderWidth: 1,
+\t\tborderColor: '#2b2d31',
+\t},
+\tserverActive: {
+\t\tbackgroundColor: '#5865f2',
+\t\tborderColor: '#5865f2',
+\t},
 	icon: { width: 20, height: 20, tintColor: '#b5bac1' },
 })
