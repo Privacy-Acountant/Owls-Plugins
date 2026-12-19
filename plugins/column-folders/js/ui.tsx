@@ -360,7 +360,7 @@ const Folder = memo(function Folder({
 				}}
 				showsVerticalScrollIndicator={false}
 				nestedScrollEnabled
-				overScrollMode="always"
+				overScrollMode="never"
 			>
 				{header && F && (
 					<Hold w={w} folder={g}>
