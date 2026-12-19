@@ -141,7 +141,7 @@ function Sidebar({ w }: { w: number }) {
 					'worklet'
 					if (!atRightEdge || startX.value <= 0) return
 					const touch = event.changedTouches?.[0] ?? event.allTouches?.[0]
-					if (touch && startX.value - touch.absoluteX > 12) {
+					if (touch && startX.value - touch.absoluteX > 4) {
 						// Fail while still BEGAN, allowing Discord's ancestor gesture
 						// to recognize the outward chat-swipe.
 						stateManager.fail()
