@@ -101,7 +101,7 @@ function Sidebar({ w }: { w: number }) {
 	const G = gh()
 	const horizontalScrollGesture = useMemo(() => {
 		if (!G?.Gesture?.Native) return null
-		return G.Gesture.Native().disallowInterruption(true)
+		return G.Gesture.Native().disallowInterruption(false)
 	}, [G])
 	const list = useDisplay()
 	const { viewportWidth } = getColumnLayout(w, list.length)
@@ -149,6 +149,7 @@ function Sidebar({ w }: { w: number }) {
 						style={{ flex: 1 }}
 						horizontal
 				showsHorizontalScrollIndicator={false}
+					decelerationRate={0.99}
 				contentContainerStyle={{ width: w * list.length, flexGrow: 0, flexDirection: 'row', alignItems: 'stretch' }}
 				overScrollMode="never"
 				nestedScrollEnabled
@@ -172,6 +173,7 @@ function Sidebar({ w }: { w: number }) {
 					style={{ flex: 1 }}
 					horizontal
 					showsHorizontalScrollIndicator={false}
+					decelerationRate={0.99}
 					contentContainerStyle={{ width: w * list.length, flexGrow: 0, flexDirection: 'row', alignItems: 'stretch' }}
 					overScrollMode="never"
 					nestedScrollEnabled
