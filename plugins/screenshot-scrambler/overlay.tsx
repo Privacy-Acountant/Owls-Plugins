@@ -4,7 +4,7 @@ import {
 	ToastActionCreators,
 } from '@valenced/discord/actions'
 import { Design } from '@valenced/discord/design'
-import { useEffect, useSyncExternalStore } from 'react'
+import { useSyncExternalStore } from 'react'
 import {
 	Image,
 	Pressable,
@@ -68,7 +68,6 @@ export function ScrambleOptions() {
 
 function OptionsAlert() {
 	const { height } = useWindowDimensions()
-	useEffect(() => {}, [])
 	return (
 		<Unscrambled.Provider value={true}>
 			<Design.AlertModal
