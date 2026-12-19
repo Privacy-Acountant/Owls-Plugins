@@ -288,7 +288,7 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 									return result
 								return (
 									<Fragment>
-										<HeaderButton key="screenshot-scrambler-server-header-button" />
+										<HeaderButton variant="server" key="screenshot-scrambler-server-header-button" />
 										{result}
 									</Fragment>
 								)
@@ -332,7 +332,7 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 								if (!isSearch && !isInvite) return result
 								return (
 									<Fragment>
-										<HeaderButton key={isSearch
+										<HeaderButton variant={isInvite ? "server" : "default"} key={isSearch
 											? "screenshot-scrambler-header-button"
 											: "screenshot-scrambler-server-header-button"} />
 										{result}
