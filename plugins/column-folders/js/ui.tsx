@@ -101,6 +101,16 @@ function Sidebar({ w }: { w: number }) {
 	const list = useDisplay()
 	const { viewportWidth } = getColumnLayout(w, list.length)
 	const progress = getAnimationProgress()
+	// Only animate columns added after the initial sidebar has opened.
+	const previousIds = useRef<number[]>(list.map(g => g.id))
+	const animateIds = new Set(
+		previousIds.current.length
+			? list.filter(g => !previousIds.current.includes(g.id)).map(g => g.id)
+			: [],
+	)
+	useEffect(() => {
+		previousIds.current = list.map(g => g.id)
+	}, [list])
 	const bodyRef = useRef<any>(null)
 	useEffect(
 		() => addAnimationListener(value => {
@@ -132,7 +142,7 @@ function Sidebar({ w }: { w: number }) {
 				style={{ flex: 1 }}
 				horizontal
 				showsHorizontalScrollIndicator={false}
-				contentContainerStyle={{ flexGrow: 1, flexDirection: 'row', alignItems: 'stretch' }}
+				contentContainerStyle={{ width: w * list.length, flexGrow: 0, flexDirection: 'row', alignItems: 'stretch' }}
 				overScrollMode="never"
 				nestedScrollEnabled
 			>
@@ -144,7 +154,7 @@ function Sidebar({ w }: { w: number }) {
 						names={o.names}
 						top={top}
 						w={w}
-						animate={o.animate && getAnimationProgress() >= 1}
+						animate={o.animate && animateIds.has(g.id)}
 						duration={o.animationDuration ?? 216}
 					/>
 				))}
@@ -201,8 +211,10 @@ function FolderColumn({
 	return (
 		<View
 			ref={ref}
+			pointerEvents="box-none"
 			style={{
 				width: w,
+				flexShrink: 0,
 				height: '100%',
 				opacity: entering ? 0 : 1,
 				transform: [{ translateX: entering ? -offset : 0 }],
