@@ -108,6 +108,7 @@ export function HeaderButton(_props: { variant?: 'default' | 'server' } = {}) {
 			delayLongPress={500}
 			size="sm"
 			variant={isServerButton ? 'secondary' : 'secondary-overlay'}
+			style={isServerButton ? undefined : { opacity: 0.7 }}
 		/>
 	)
 }
