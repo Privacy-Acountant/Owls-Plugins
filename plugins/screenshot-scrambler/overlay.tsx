@@ -111,6 +111,7 @@ export function HeaderButton({ variant = 'default' }: { variant?: 'default' | 's
 				styles.button,
 				variant === 'server' && styles.serverButton,
 				active && (variant === 'server' ? styles.serverActive : styles.active),
+				variant === 'server' && active && styles.serverActiveIcon,
 			]}
 		>
 			<Image
@@ -132,17 +133,12 @@ const styles = StyleSheet.create({
 	},
 	active: { backgroundColor: '#5865f2' },
 	serverButton: {
-		width: 48,
-		height: 48,
-		borderRadius: 12,
+		width: 40,
+		height: 40,
+		borderRadius: 8,
 		marginEnd: 8,
-		backgroundColor: '#1e1f22',
-		borderWidth: 1,
-		borderColor: '#2b2d31',
 	},
-	serverActive: {
-		backgroundColor: '#5865f2',
-		borderColor: '#5865f2',
-	},
+	serverActive: { backgroundColor: '#5865f2' },
+	serverActiveIcon: { tintColor: '#ffffff' },
 	icon: { width: 20, height: 20, tintColor: '#b5bac1' },
 })
