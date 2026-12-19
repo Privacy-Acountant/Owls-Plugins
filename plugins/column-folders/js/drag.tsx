@@ -73,7 +73,6 @@ export const useDragging = () => {
 }
 
 let layer: View | null = null
-let preview: View | null = null
 
 const box = (v?: View | null) =>
 	new Promise<{ x: number; y: number; w: number; h: number } | null>(res => {
@@ -346,19 +345,6 @@ export function move(x: number, y: number) {
 	drag.y = y
 	sv.px.value = x - drag.ox
 	sv.py.value = y - drag.oy
-	// The non-Reanimated fallback uses a regular native View as its drag preview.
-	// Update it directly so it follows the finger without relying on worklets.
-	if (preview && !sv.animated) {
-		preview.setNativeProps?.({
-			style: {
-				opacity: 1,
-				transform: [
-					{ translateX: sv.px.value - 30 },
-					{ translateY: sv.py.value - 30 },
-				],
-			},
-		})
-	}
 	hover(x, y)
 }
 
@@ -380,7 +366,6 @@ export function end(drop: boolean) {
 		sv.show.value = 0
 		sv.small.value = 0
 	}
-	preview?.setNativeProps?.({ style: { opacity: 0 } })
 	try {
 		dnd()?.dragDropInProgress?.set?.(false)
 	} catch {}
@@ -419,28 +404,12 @@ export const dragging = () => drag != null || starting
 export function DragLayer() {
 	const R = rea()
 	const animated = !!(R?.useSharedValue && R?.useAnimatedStyle && R?.Animated?.View)
-	// Keep shared values stable across the rerender triggered when dragging starts.
-	const values = useRef<any>(null)
-	// Reanimated hooks must be called on every render when that runtime is present.
 	const px = animated ? R.useSharedValue(0) : { value: 0 }
 	const py = animated ? R.useSharedValue(0) : { value: 0 }
 	const show = animated ? R.useSharedValue(0) : { value: 0 }
 	const small = animated ? R.useSharedValue(0) : { value: 0 }
-	if (!values.current) values.current = { px, py, show, small, animated }
-	sv = values.current
-	const active = useDragging()
+	sv = { px, py, show, small }
 	const Guild = ui.Guild
-	const previewContent = active != null && Guild
-		? createElement(Guild, { guildId: String(active) })
-		: null
-	const previewStyle = animated ? R.useAnimatedStyle(() => ({
-		opacity: values.current.show.value,
-		transform: [
-			{ translateX: values.current.px.value - 30 },
-			{ translateY: values.current.py.value - 30 },
-			{ scale: 1 - values.current.small.value * 0.12 },
-		],
-	})) : null
 	if (!animated) {
 		return (
 			<View
@@ -448,20 +417,17 @@ export function DragLayer() {
 				collapsable={false}
 				pointerEvents="none"
 				style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 9999 }}
-			>
-				<View
-					ref={v => { preview = v }}
-					pointerEvents="none"
-					style={{
-						position: 'absolute', left: 0, top: 0, width: 60, height: 60,
-						alignItems: 'center', justifyContent: 'center', opacity: 0,
-					}}
-				>
-					{previewContent}
-				</View>
-			</View>
+			/>
 		)
 	}
+	const previewStyle = R.useAnimatedStyle(() => ({
+		opacity: show.value,
+		transform: [
+			{ translateX: px.value - 30 },
+			{ translateY: py.value - 30 },
+			{ scale: 1 - small.value * 0.12 },
+		],
+	}))
 	return (
 		<View
 			ref={v => { layer = v }}
@@ -475,7 +441,7 @@ export function DragLayer() {
 					previewStyle,
 				]}
 			>
-				{previewContent}
+				{current != null && Guild ? createElement(Guild, { guildId: String(current) }) : null}
 			</R.Animated.View>
 		</View>
 	)
