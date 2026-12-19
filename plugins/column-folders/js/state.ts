@@ -119,8 +119,13 @@ function compute(): Group[] {
 	const o = opts()
 	if (!o.sidebar || (rail <= 0 && !custom)) return []
 	const exp = realExp()
+	const sorted = S.SortedGuildStore
+	const tree = sorted.getGuildsTree?.()
 	let out: Group[] = []
-	for (const n of S.SortedGuildStore.getFastListGuildFolders() ?? []) {
+	for (const item of sorted.getFastListGuildFolders() ?? []) {
+		// The fast list can retain the pre-drag folder node for the current
+		// render. Resolve each folder against the live guild tree instead.
+		const n = tree?.getNode?.(item.id) ?? item
 		if (n?.type !== 'folder' || !exp.has(n.id) || !n.children?.length) continue
 		const f = S.SortedGuildStore.getGuildFolderById?.(n.id)
 		out.push({
