@@ -99,12 +99,32 @@ export function Panel(p: any) {
 function Sidebar({ w }: { w: number }) {
 	const o = useOptions()
 	const G = gh()
-	const horizontalScrollGesture = useMemo(() => {
-		if (!G?.Gesture?.Native) return null
-		return G.Gesture.Native().disallowInterruption(true)
-	}, [G])
 	const list = useDisplay()
 	const { viewportWidth } = getColumnLayout(w, list.length)
+	const scrollRef = useRef<any>(null)
+	const scrollX = useRef(0)
+	const contentWidth = useRef(w * list.length)
+	const viewportWidthRef = useRef(viewportWidth)
+	const [canScrollTowardRight, setCanScrollTowardRight] = useState(
+		contentWidth.current - viewportWidth > 2,
+	)
+	const syncScrollBounds = () => {
+		const max = Math.max(0, contentWidth.current - viewportWidthRef.current)
+		const next = Math.min(scrollX.current, max)
+		if (next !== scrollX.current) {
+			scrollX.current = next
+			scrollRef.current?.scrollTo?.({ x: next, animated: false })
+		}
+		setCanScrollTowardRight(max - next > 2)
+	}
+	const horizontalScrollGesture = useMemo(() => {
+		if (!G?.Gesture?.Native) return null
+		// Keep the ScrollView in control while it can scroll leftward. At its
+		// right edge, let Discord's parent chat-swipe gesture take over.
+		return G.Gesture.Native()
+			.disallowInterruption(canScrollTowardRight)
+			.shouldCancelWhenOutside(false)
+	}, [G, canScrollTowardRight])
 	const progress = getAnimationProgress()
 	// Only animate columns added after the initial sidebar has opened.
 	const previousIds = useRef<number[]>(list.map(g => g.id))
@@ -146,6 +166,22 @@ function Sidebar({ w }: { w: number }) {
 			{horizontalScrollGesture ? (
 				<G.GestureDetector gesture={horizontalScrollGesture}>
 					<ScrollView
+						ref={scrollRef}
+						onLayout={e => {
+							viewportWidthRef.current = e.nativeEvent.layout.width
+							syncScrollBounds()
+						}}
+						onContentSizeChange={width => {
+							contentWidth.current = width
+							syncScrollBounds()
+						}}
+						onScroll={e => {
+							scrollX.current = e.nativeEvent.contentOffset.x
+							const max = Math.max(0, contentWidth.current - viewportWidthRef.current)
+							const canScroll = max - scrollX.current > 2
+							setCanScrollTowardRight(current => current === canScroll ? current : canScroll)
+						}}
+						scrollEventThrottle={16}
 						style={{ flex: 1 }}
 						horizontal
 				showsHorizontalScrollIndicator={false}
@@ -170,6 +206,22 @@ function Sidebar({ w }: { w: number }) {
 				</G.GestureDetector>
 			) : (
 				<ScrollView
+					ref={scrollRef}
+						onLayout={e => {
+							viewportWidthRef.current = e.nativeEvent.layout.width
+							syncScrollBounds()
+						}}
+						onContentSizeChange={width => {
+							contentWidth.current = width
+							syncScrollBounds()
+						}}
+						onScroll={e => {
+							scrollX.current = e.nativeEvent.contentOffset.x
+							const max = Math.max(0, contentWidth.current - viewportWidthRef.current)
+							const canScroll = max - scrollX.current > 2
+							setCanScrollTowardRight(current => current === canScroll ? current : canScroll)
+						}}
+						scrollEventThrottle={16}
 					style={{ flex: 1 }}
 					horizontal
 					showsHorizontalScrollIndicator={false}
