@@ -210,10 +210,9 @@ export function moveNode(
 		moveToBelow: below,
 		combine,
 	})
-	// Wait until Discord has processed GUILD_MOVE_BY_ID before reading the
-	// updated folder order for persistence.
-	if (typeof dispatcher.wait === 'function') dispatcher.wait(persist)
-	else Promise.resolve().then(persist)
+	// Let the dispatch finish and its store updates settle before saving.
+	// FluxDispatcher.wait() is only valid from inside an active dispatch.
+	setTimeout(persist, 0)
 }
 
 export async function begin(id: string | number, x: number, y: number) {
