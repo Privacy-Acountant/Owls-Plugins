@@ -75,7 +75,7 @@ export function Panel(p: any) {
 	useEffect(
 		() => addAnimationListener(value => {
 			panelRef.current?.setNativeProps?.({
-				style: { left: drawer ? base : base + (list.length ? w * value : 0) },
+				style: { left: drawer ? base : base + w * list.length * value },
 			})
 		}),
 		[base, drawer, list.length, w],
@@ -83,7 +83,7 @@ export function Panel(p: any) {
 	return createElement(View, {
 		...p,
 		ref: panelRef,
-		style: [p.style, { left: drawer ? base : base + (list.length ? w * progress : 0) }],
+		style: [p.style, { left: drawer ? base : base + w * list.length * progress }],
 	})
 }
 
