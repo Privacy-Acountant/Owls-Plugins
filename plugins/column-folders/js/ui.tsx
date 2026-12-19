@@ -13,7 +13,7 @@ import {
 	useSyncExternalStore,
 } from 'react'
 import { Dimensions, ScrollView, StyleSheet, View } from 'react-native'
-import { buzz, gh, menus, rea, ui } from './discord'
+import { buzz, gh, menus, ui } from './discord'
 import {
 	begin,
 	DragLayer,
@@ -105,7 +105,7 @@ function Sidebar({ w }: { w: number }) {
 	const scrollX = useRef(0)
 	const contentWidth = useRef(w * list.length)
 	const viewportWidthRef = useRef(viewportWidth)
-	const [canScrollTowardRight, setCanScrollTowardRight] = useState(
+	const [hasHorizontalOverflow, setHasHorizontalOverflow] = useState(
 		contentWidth.current - viewportWidth > 2,
 	)
 	const syncScrollBounds = () => {
@@ -115,42 +115,16 @@ function Sidebar({ w }: { w: number }) {
 			scrollX.current = next
 			scrollRef.current?.scrollTo?.({ x: next, animated: false })
 		}
-		setCanScrollTowardRight(max - next > 2)
+		setHasHorizontalOverflow(max > 2)
 	}
 	const horizontalScrollGesture = useMemo(() => {
 		if (!G?.Gesture?.Native) return null
-
-		// RNGH 2.x cannot change disallowInterruption during an active gesture.
-		// Instead, keep the native ScrollView protected and fail its recognizer
-		// before activation only when a leftward swipe starts at the far-right
-		// edge. Rightward swipes remain with the ScrollView so it can scroll back.
-		const atRightEdge = !canScrollTowardRight
-		const startX = rea()?.makeMutable?.(0)
-		const gesture = G.Gesture.Native()
-			.disallowInterruption(true)
+		// Give folder scrolling priority only when the strip actually overflows.
+		// If all folders fit, leave Discord's swipe-to-chat gesture untouched.
+		return G.Gesture.Native()
+			.disallowInterruption(hasHorizontalOverflow)
 			.shouldCancelWhenOutside(false)
-
-		if (startX && typeof gesture.onTouchesDown === 'function' && typeof gesture.onTouchesMove === 'function') {
-			gesture
-				.onTouchesDown((event: any) => {
-					'worklet'
-					const touch = event.changedTouches?.[0] ?? event.allTouches?.[0]
-					if (touch) startX.value = touch.absoluteX
-				})
-				.onTouchesMove((event: any, stateManager: any) => {
-					'worklet'
-					if (!atRightEdge || startX.value <= 0) return
-					const touch = event.changedTouches?.[0] ?? event.allTouches?.[0]
-					if (touch && startX.value - touch.absoluteX > 4) {
-						// Fail while still BEGAN, allowing Discord's ancestor gesture
-						// to recognize the outward chat-swipe.
-						stateManager.fail()
-						startX.value = 0
-					}
-				})
-		}
-		return gesture
-	}, [G, canScrollTowardRight])
+	}, [G, hasHorizontalOverflow])
 	const progress = getAnimationProgress()
 	// Only animate columns added after the initial sidebar has opened.
 	const previousIds = useRef<number[]>(list.map(g => g.id))
@@ -204,8 +178,8 @@ function Sidebar({ w }: { w: number }) {
 						onScroll={e => {
 							scrollX.current = e.nativeEvent.contentOffset.x
 							const max = Math.max(0, contentWidth.current - viewportWidthRef.current)
-							const canScroll = max - scrollX.current > 2
-							setCanScrollTowardRight(current => current === canScroll ? current : canScroll)
+							const hasOverflow = max > 2
+							setHasHorizontalOverflow(current => current === hasOverflow ? current : hasOverflow)
 						}}
 						scrollEventThrottle={16}
 						style={{ flex: 1 }}
