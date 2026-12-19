@@ -13,7 +13,7 @@ import {
 	useSyncExternalStore,
 } from 'react'
 import { Dimensions, ScrollView, StyleSheet, View } from 'react-native'
-import { buzz, gh, menus, ui } from './discord'
+import { buzz, gh, menus, rea, ui } from './discord'
 import {
 	begin,
 	DragLayer,
@@ -125,7 +125,7 @@ function Sidebar({ w }: { w: number }) {
 		// before activation only when a leftward swipe starts at the far-right
 		// edge. Rightward swipes remain with the ScrollView so it can scroll back.
 		const atRightEdge = !canScrollTowardRight
-		const startX = G.Reanimated?.makeMutable?.(0)
+		const startX = rea()?.makeMutable?.(0)
 		const gesture = G.Gesture.Native()
 			.disallowInterruption(true)
 			.shouldCancelWhenOutside(false)
