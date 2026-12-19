@@ -7,7 +7,7 @@
   "contributors": [
     "mlemception (upstream Better Folders code and design)"
   ],
-  "version": "0.3.10",
+  "version": "0.3.11",
   "dependencies": {
     "valenced.api": {
       "version": ">=1 <2"
