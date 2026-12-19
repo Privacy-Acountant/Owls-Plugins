@@ -8,7 +8,6 @@ import { after, instead } from '@valenced/patcher'
 import { beforeJSX } from '@valenced/react/jsx-runtime'
 import {
 	Children,
-	Component,
 	cloneElement,
 	Fragment,
 	isValidElement,
