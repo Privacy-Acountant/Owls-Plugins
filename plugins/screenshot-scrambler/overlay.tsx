@@ -92,12 +92,12 @@ export function HeaderButton(_props: { variant?: 'default' | 'server' } = {}) {
 	const current = useSettings()
 	useSyncExternalStore(subscribeScramble, getVersion)
 	const active = isActive()
+	const isServerButton = _props.variant === 'server'
 
 	if (!current.showButton) return null
 
-	// Use Discord's native design-system button in every header placement.
-	// This keeps sizing, spacing, colors and press feedback consistent with
-	// the surrounding Discord actions.
+	// Server menus use a contained button beside Search and Invite Friends.
+	// Keep the regular chat and DM actions as compact tertiary icon buttons.
 	return (
 		<Design.IconButton
 			icon={getAssetIdByName('EyeSlashIcon')}
@@ -107,7 +107,7 @@ export function HeaderButton(_props: { variant?: 'default' | 'server' } = {}) {
 			onLongPress={openOptions}
 			delayLongPress={500}
 			size="sm"
-			variant="tertiary"
+			variant={isServerButton ? 'secondary' : 'tertiary'}
 		/>
 	)
 }
