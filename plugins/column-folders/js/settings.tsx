@@ -58,8 +58,9 @@ function Page() {
 						value={!s.oneOpen}
 						onValueChange={(multiple: boolean) => set({ oneOpen: !multiple })}
 					/>
-					<TableRowGroup title={`Folder column width · ${s.columnWidth ?? 72} pt`}>
-						<Slider
+				</TableRowGroup>
+				<TableRowGroup title={`Folder column width · ${s.columnWidth ?? 72} pt`}>
+					<Slider
 							minimumValue={56}
 							maximumValue={96}
 							minValue={56}
@@ -69,8 +70,7 @@ function Page() {
 							onValueChange={(value: number) => set({ columnWidth: Math.max(56, Math.min(96, Math.round(value / 2) * 2)) })}
 							onChange={(value: number) => set({ columnWidth: Math.max(56, Math.min(96, Math.round(value / 2) * 2)) })}
 							disabled={off}
-						/>
-					</TableRowGroup>
+					/>
 				</TableRowGroup>
 
 				<TableRowGroup title="Appearance">
@@ -119,8 +119,9 @@ function Page() {
 						value={s.animate}
 						onValueChange={(animate: boolean) => set({ animate })}
 					/>
-					<TableRowGroup title={`Animation duration · ${duration} ms`}>
-						<Slider
+				</TableRowGroup>
+				<TableRowGroup title={`Animation duration · ${duration} ms`}>
+					<Slider
 							minimumValue={50}
 							maximumValue={800}
 							minValue={50}
@@ -132,8 +133,7 @@ function Page() {
 							onSlidingComplete={saveDuration}
 							onChangeEnd={saveDuration}
 							disabled={off || !s.animate}
-						/>
-					</TableRowGroup>
+					/>
 				</TableRowGroup>
 
 				<TableRowGroup title="Navigation & behavior">
