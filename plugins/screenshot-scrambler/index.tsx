@@ -257,14 +257,23 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 									typeof icon === 'function'
 										? icon.displayName || icon.name
 										: icon?.type?.displayName || icon?.type?.name
-								if (
-									typeof name !== 'string' ||
-									!/MagnifyingGlassIcon/i.test(name)
-								)
-									return result
+								const label = [
+									props?.accessibilityLabel,
+									props?.label,
+									props?.tooltip,
+									props?.title,
+								].filter(value => typeof value === 'string').join(' ')
+								const isSearch = typeof name === 'string' && /MagnifyingGlassIcon/i.test(name)
+								const isInvite =
+									typeof name === 'string' &&
+									/(Invite|AddFriend|PersonAdd|UserPlus|Friends)/i.test(name) ||
+									/Invite Friends/i.test(label)
+								if (!isSearch && !isInvite) return result
 								return (
 									<Fragment>
-										<HeaderButton key="screenshot-scrambler-header-button" />
+										<HeaderButton key={isSearch
+											? "screenshot-scrambler-header-button"
+											: "screenshot-scrambler-server-header-button"} />
 										{result}
 									</Fragment>
 								)
