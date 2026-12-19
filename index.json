@@ -611,6 +611,30 @@
           }
         }
       }
+    },
+    "dev.benjii.screenshot-scrambler": {
+      "name": "Screenshot Scrambler",
+      "description": "A chat header button that scrambles names, messages and other private text so you can take a safe screenshot.",
+      "author": "Benjii <463702169443368970>",
+      "icon": "EyeSlashIcon",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://privacy-acountant.github.io/Owls-Plugins/pool/dev.benjii.screenshot-scrambler@1.0.0.zip",
+          "sha256": "bf182e0ee3ea99cda9aa406f1d8cc8202b82e9b118bd9e71550100a072a9f5a0",
+          "size": 5433,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
     }
   }
 }
