@@ -60,7 +60,7 @@ function scrambledText(
 ): ReactNode {
 	useSyncExternalStore(subscribeScramble, getVersion)
 	const unscrambled = useContext(Unscrambled)
-	const [props] = args
+	const [props, ...rest] = args
 	if (!isActive() || unscrambled) return Reflect.apply(original, this, args)
 	const children = scrambleChildren(props.children)
 	return Reflect.apply(original, this, [
