@@ -238,6 +238,39 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 			),
 		)
 
+		// The server channel-list header uses GuildSearchAndInvite, whose Invite
+		// action is rendered through IconButton with the GroupPlusIcon asset. Inject
+		// the same toggle immediately before that icon button, in its actual row.
+		cleanup(
+			getModuleWithImportedPath<{ IconButton: Render }>(
+				'design/components/Button/native/IconButton.native.tsx',
+				module => {
+					cleanup(
+						instead(
+							module,
+							'IconButton',
+							function (this: unknown, args, original) {
+								const [props, ...rest] = args
+								const result = Reflect.apply(original, this, args)
+								const icon = props?.icon
+								const name =
+									typeof icon === 'function'
+										? icon.displayName || icon.name
+										: icon?.name || icon?.type?.displayName || icon?.type?.name
+								if (name !== 'GroupPlusIcon') return result
+								return (
+									<Fragment>
+										<HeaderButton key="screenshot-scrambler-server-header-button" />
+										{result}
+									</Fragment>
+								)
+							},
+						),
+					)
+				},
+			),
+		)
+
 		// IconActionButton is rendered inside the actual horizontal channel-header
 		// action row. Add the toggle beside the Search action, not to ChannelActions'
 		// outer wrapper (which places it on a separate line).
