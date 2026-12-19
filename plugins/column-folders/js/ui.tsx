@@ -105,7 +105,7 @@ function Sidebar({ w }: { w: number }) {
 	const scrollX = useRef(0)
 	const contentWidth = useRef(w * list.length)
 	const viewportWidthRef = useRef(viewportWidth)
-	const [canScrollTowardRight, setCanScrollTowardRight] = useState(
+	const [hasHorizontalOverflow, setHasHorizontalOverflow] = useState(
 		contentWidth.current - viewportWidth > 2,
 	)
 	const syncScrollBounds = () => {
@@ -115,16 +115,16 @@ function Sidebar({ w }: { w: number }) {
 			scrollX.current = next
 			scrollRef.current?.scrollTo?.({ x: next, animated: false })
 		}
-		setCanScrollTowardRight(max - next > 2)
+		setHasHorizontalOverflow(max > 2)
 	}
 	const horizontalScrollGesture = useMemo(() => {
 		if (!G?.Gesture?.Native) return null
-		// Keep the native folder scroller protected while it can scroll farther
-		// right. At the far-right edge, let Discord's parent chat swipe win.
+		// Give folder scrolling priority only when the strip actually overflows.
+		// If all folders fit, leave Discord's swipe-to-chat gesture untouched.
 		return G.Gesture.Native()
-			.disallowInterruption(canScrollTowardRight)
+			.disallowInterruption(hasHorizontalOverflow)
 			.shouldCancelWhenOutside(false)
-	}, [G, canScrollTowardRight])
+	}, [G, hasHorizontalOverflow])
 	const progress = getAnimationProgress()
 	// Only animate columns added after the initial sidebar has opened.
 	const previousIds = useRef<number[]>(list.map(g => g.id))
@@ -178,8 +178,8 @@ function Sidebar({ w }: { w: number }) {
 						onScroll={e => {
 							scrollX.current = e.nativeEvent.contentOffset.x
 							const max = Math.max(0, contentWidth.current - viewportWidthRef.current)
-							const canScroll = max - scrollX.current > 2
-							setCanScrollTowardRight(current => current === canScroll ? current : canScroll)
+							const hasOverflow = max > 2
+							setHasHorizontalOverflow(current => current === hasOverflow ? current : hasOverflow)
 						}}
 						scrollEventThrottle={16}
 						style={{ flex: 1 }}
