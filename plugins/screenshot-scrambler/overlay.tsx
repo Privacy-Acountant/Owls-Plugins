@@ -100,6 +100,23 @@ export function HeaderButton({ variant = 'default' }: { variant?: 'default' | 's
 	const active = isActive()
 
 	if (!current.showButton) return null
+
+	// Use Discord's own design-system IconButton in the guild header so its
+	// dimensions, spacing, colors and press feedback match adjacent actions.
+	if (variant === 'server') {
+		return (
+			<Design.IconButton
+				icon={getAssetIdByName('EyeSlashIcon')}
+				accessibilityRole="button"
+				accessibilityLabel={active ? 'Disable Screenshot Scrambler' : 'Enable Screenshot Scrambler'}
+				onPress={toggleScramble}
+				onLongPress={openOptions}
+				delayLongPress={500}
+				variant={active ? 'active' : undefined}
+			/>
+		)
+	}
+
 	return (
 		<Pressable
 			accessibilityRole="button"
@@ -107,12 +124,7 @@ export function HeaderButton({ variant = 'default' }: { variant?: 'default' | 's
 			onPress={toggleScramble}
 			onLongPress={openOptions}
 			delayLongPress={500}
-			style={[
-				styles.button,
-				variant === 'server' && styles.serverButton,
-				active && (variant === 'server' ? styles.serverActive : styles.active),
-				variant === 'server' && active && styles.serverActiveIcon,
-			]}
+			style={[styles.button, active && styles.active]}
 		>
 			<Image
 				source={getAssetIdByName('EyeSlashIcon')}
@@ -132,13 +144,5 @@ const styles = StyleSheet.create({
 		justifyContent: 'center',
 	},
 	active: { backgroundColor: '#5865f2' },
-	serverButton: {
-		width: 40,
-		height: 40,
-		borderRadius: 8,
-		marginEnd: 8,
-	},
-	serverActive: { backgroundColor: '#5865f2' },
-	serverActiveIcon: { tintColor: '#ffffff' },
 	icon: { width: 20, height: 20, tintColor: '#b5bac1' },
 })
