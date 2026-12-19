@@ -47,6 +47,18 @@ const usesDrawer = () => {
 	}
 }
 
+const getColumnLayout = (rail: number, count: number, panelBase = rail) => {
+	const screenWidth = Dimensions.get('window').width
+	// Keep at least 160 points available for the channel/server panel.
+	const available = Math.max(0, screenWidth - panelBase - 160)
+	const viewportWidth = Math.min(rail * count, available)
+	// Keep each folder usable; excess columns remain horizontally scrollable.
+	const columnWidth = count > 0
+		? Math.min(rail, Math.max(48, viewportWidth / count))
+		: rail
+	return { viewportWidth, columnWidth }
+}
+
 export function Home({ real, p }: { real: any; p: any }) {
 	const w = railWidth()
 	const drawer = usesDrawer()
@@ -70,12 +82,13 @@ export function Panel(p: any) {
 	const drawer = usesDrawer()
 	const base = (StyleSheet.flatten(p.style)?.left as number) ?? w
 	const list = useDisplay()
+	const { viewportWidth } = getColumnLayout(w, list.length, base)
 	const progress = getAnimationProgress()
 	const panelRef = useRef<any>(null)
 	useEffect(
 		() => addAnimationListener(value => {
 			panelRef.current?.setNativeProps?.({
-				style: { left: drawer ? base : base + w * list.length * value },
+				style: { left: drawer ? base : base + viewportWidth * value },
 			})
 		}),
 		[base, drawer, list.length, w],
@@ -83,13 +96,14 @@ export function Panel(p: any) {
 	return createElement(View, {
 		...p,
 		ref: panelRef,
-		style: [p.style, { left: drawer ? base : base + w * list.length * progress }],
+		style: [p.style, { left: drawer ? base : base + viewportWidth * progress }],
 	})
 }
 
 function Sidebar({ w }: { w: number }) {
 	const o = useOptions()
 	const list = useDisplay()
+	const { viewportWidth, columnWidth } = getColumnLayout(w, list.length)
 	const progress = getAnimationProgress()
 	const bodyRef = useRef<any>(null)
 	useEffect(
@@ -112,7 +126,7 @@ function Sidebar({ w }: { w: number }) {
 			ref={bodyRef}
 			style={{
 				position: 'absolute', top: 0, bottom: 0, left: w,
-				width: Math.max(w, Dimensions.get('window').width - w),
+				width: viewportWidth,
 				opacity: progress,
 				transform: [{ translateX: -w * (1 - progress) }],
 			}}
@@ -127,7 +141,7 @@ function Sidebar({ w }: { w: number }) {
 				nestedScrollEnabled
 			>
 				{list.map(g => (
-					<Folder key={g.id} g={g} header={header} names={o.names} top={top} w={w} />
+					<Folder key={g.id} g={g} header={header} names={o.names} top={top} w={columnWidth} />
 				))}
 			</ScrollView>
 		</View>
