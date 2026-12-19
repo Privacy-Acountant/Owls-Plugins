@@ -64,6 +64,20 @@ function Page() {
 					/>
 				</TableRowGroup>
 
+				<TableRowGroup title={`Folder column width · ${s.columnWidth ?? 72} pt`}>
+					<Slider
+						minimumValue={56}
+						maximumValue={96}
+						minValue={56}
+						maxValue={96}
+						step={2}
+						value={s.columnWidth ?? 72}
+						onValueChange={(value: number) => set({ columnWidth: Math.max(56, Math.min(96, Math.round(value / 2) * 2)) })}
+						onChange={(value: number) => set({ columnWidth: Math.max(56, Math.min(96, Math.round(value / 2) * 2)) })}
+						disabled={off}
+					/>
+				</TableRowGroup>
+
 				<TableRowGroup title={`Animation duration · ${duration} ms`}>
 					<Slider
 						minimumValue={50}
