@@ -88,7 +88,7 @@ export function openOptions() {
 	AlertActionCreators.openAlert(ALERT_KEY, <OptionsAlert />)
 }
 
-export function HeaderButton({ variant: _variant = 'default' }: { variant?: 'default' | 'server' } = {}) {
+export function HeaderButton(_props: { variant?: 'default' | 'server' } = {}) {
 	const current = useSettings()
 	useSyncExternalStore(subscribeScramble, getVersion)
 	const active = isActive()
