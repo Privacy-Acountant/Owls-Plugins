@@ -238,19 +238,23 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 			),
 		)
 
-		// Render the toggle as a sibling of SearchButton. Patching the outer
-		// ChannelActions container places it in a separate vertical section.
+		// Keep the toggle attached to the chat header. ChannelActions is loaded
+		// consistently across supported chat layouts; insert it into its children
+		// rather than patching the SearchButton module, which may not resolve.
 		cleanup(
 			getModuleWithImportedPath<{ default: Render }>(
-				'modules/main_tabs_v2/native/shared_components/SearchButton.tsx',
+				'modules/main_tabs_v2/native/channel/ChannelActions.tsx',
 				module => {
 					cleanup(
-						after(module, 'default', result => (
-							<>
-								{result}
-								<HeaderButton key="screenshot-scrambler-header-button" />
-							</>
-						)),
+						after(module, 'default', result => {
+							if (!isValidElement<Props>(result)) return result
+							return cloneElement(
+								result,
+								undefined,
+								<HeaderButton key="screenshot-scrambler-header-button" />,
+								...Children.toArray(result.props.children),
+							)
+						}),
 					)
 				},
 			),
