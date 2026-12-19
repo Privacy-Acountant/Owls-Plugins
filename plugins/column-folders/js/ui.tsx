@@ -187,7 +187,7 @@ function Sidebar({ w }: { w: number }) {
 				showsHorizontalScrollIndicator={false}
 					decelerationRate={0.99}
 				contentContainerStyle={{ width: w * list.length, flexGrow: 0, flexDirection: 'row', alignItems: 'stretch' }}
-				overScrollMode="never"
+				overScrollMode="always"
 				nestedScrollEnabled
 			>
 						{list.map(g => (
@@ -227,7 +227,7 @@ function Sidebar({ w }: { w: number }) {
 					showsHorizontalScrollIndicator={false}
 					decelerationRate={0.99}
 					contentContainerStyle={{ width: w * list.length, flexGrow: 0, flexDirection: 'row', alignItems: 'stretch' }}
-					overScrollMode="never"
+					overScrollMode="always"
 					nestedScrollEnabled
 				>
 					{list.map(g => (
