@@ -137,7 +137,16 @@ function Sidebar({ w }: { w: number }) {
 				nestedScrollEnabled
 			>
 				{list.map(g => (
-					<Folder key={g.id} g={g} header={header} names={o.names} top={top} w={w} />
+					<FolderColumn
+						key={g.id}
+						g={g}
+						header={header}
+						names={o.names}
+						top={top}
+						w={w}
+						animate={o.animate && getAnimationProgress() >= 1}
+						duration={o.animationDuration ?? 216}
+					/>
 				))}
 			</ScrollView>
 		</View>
@@ -146,6 +155,61 @@ function Sidebar({ w }: { w: number }) {
 		<InSidebar.Provider value>
 			{o.swipe && list.length <= 1 ? <Swipe w={w}>{body}</Swipe> : body}
 		</InSidebar.Provider>
+	)
+}
+
+function FolderColumn({
+	g,
+	header,
+	names,
+	top,
+	w,
+	animate,
+	duration,
+}: {
+	g: Group
+	header: boolean
+	names: boolean
+	top: number
+	w: number
+	animate: boolean
+	duration: number
+}) {
+	const entering = useRef(animate).current
+	const offset = Math.min(16, w * 0.25)
+	const ref = useRef<any>(null)
+	useEffect(() => {
+		if (!entering) return
+		let frame = 0
+		let startedAt: number | undefined
+		const ms = Math.max(50, Math.min(800, duration))
+		const tick = (now: number) => {
+			if (startedAt === undefined) startedAt = now
+			const t = Math.min(1, (now - startedAt) / ms)
+			const eased = 1 - (1 - t) * (1 - t)
+			ref.current?.setNativeProps?.({
+				style: {
+					opacity: eased,
+					transform: [{ translateX: -offset * (1 - eased) }],
+				},
+			})
+			if (t < 1) frame = requestAnimationFrame(tick)
+		}
+		frame = requestAnimationFrame(tick)
+		return () => cancelAnimationFrame(frame)
+	}, [entering, duration, offset])
+	return (
+		<View
+			ref={ref}
+			style={{
+				width: w,
+				height: '100%',
+				opacity: entering ? 0 : 1,
+				transform: [{ translateX: entering ? -offset : 0 }],
+			}}
+		>
+			<Folder g={g} header={header} names={names} top={top} w={w} />
+		</View>
 	)
 }
 
