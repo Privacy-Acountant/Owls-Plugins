@@ -238,19 +238,17 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 			),
 		)
 
-		// GuildSearchAndInvite imports IconButton as a default module object and
-		// renders its named IconButton export. Patch that nested component (not a
-		// property on the importer module) and identify the invite action by its
-		// accessibility label.
+		// GuildSearchAndInvite imports the IconButton module as a namespace and calls
+		// its named IconButton export. getModuleWithImportedPath returns that module's
+		// exports directly, so patch the named function (not a nested IconButton field).
 		cleanup(
-			getModuleWithImportedPath<{ IconButton: { IconButton: Render } }>(
+			getModuleWithImportedPath<{ IconButton: Render }>(
 				'design/components/Button/native/IconButton.native.tsx',
 				module => {
-					const buttonModule = module.IconButton
-					if (!buttonModule?.IconButton) return
+					if (typeof module.IconButton !== 'function') return
 					cleanup(
 						instead(
-							buttonModule,
+							module,
 							'IconButton',
 							function (this: unknown, args, original) {
 								const [props, ...rest] = args
