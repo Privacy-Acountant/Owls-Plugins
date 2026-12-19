@@ -50,13 +50,9 @@ const usesDrawer = () => {
 const getColumnLayout = (rail: number, count: number, panelBase = rail) => {
 	const screenWidth = Dimensions.get('window').width
 	// Keep at least 160 points available for the channel/server panel.
+	// Folder columns stay at their normal rail width; excess columns scroll.
 	const available = Math.max(0, screenWidth - panelBase - 160)
-	const viewportWidth = Math.min(rail * count, available)
-	// Keep each folder usable; excess columns remain horizontally scrollable.
-	const columnWidth = count > 0
-		? Math.min(rail, Math.max(48, viewportWidth / count))
-		: rail
-	return { viewportWidth, columnWidth }
+	return { viewportWidth: Math.min(rail * count, available) }
 }
 
 export function Home({ real, p }: { real: any; p: any }) {
@@ -103,7 +99,7 @@ export function Panel(p: any) {
 function Sidebar({ w }: { w: number }) {
 	const o = useOptions()
 	const list = useDisplay()
-	const { viewportWidth, columnWidth } = getColumnLayout(w, list.length)
+	const { viewportWidth } = getColumnLayout(w, list.length)
 	const progress = getAnimationProgress()
 	const bodyRef = useRef<any>(null)
 	useEffect(
@@ -141,7 +137,7 @@ function Sidebar({ w }: { w: number }) {
 				nestedScrollEnabled
 			>
 				{list.map(g => (
-					<Folder key={g.id} g={g} header={header} names={o.names} top={top} w={columnWidth} />
+					<Folder key={g.id} g={g} header={header} names={o.names} top={top} w={w} />
 				))}
 			</ScrollView>
 		</View>
