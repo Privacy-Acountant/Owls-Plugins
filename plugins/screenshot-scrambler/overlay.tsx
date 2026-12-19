@@ -108,10 +108,10 @@ export function HeaderButton({ variant = 'default' }: { variant?: 'default' | 's
 			onLongPress={openOptions}
 			delayLongPress={500}
 			style={[
-\t\t\t\tstyles.button,
-\t\t\t\tvariant === 'server' && styles.serverButton,
-\t\t\t\tactive && (variant === 'server' ? styles.serverActive : styles.active),
-\t\t\t]}
+				styles.button,
+				variant === 'server' && styles.serverButton,
+				active && (variant === 'server' ? styles.serverActive : styles.active),
+			]}
 		>
 			<Image
 				source={getAssetIdByName('EyeSlashIcon')}
@@ -131,18 +131,18 @@ const styles = StyleSheet.create({
 		justifyContent: 'center',
 	},
 	active: { backgroundColor: '#5865f2' },
-\tserverButton: {
-\t\twidth: 48,
-\t\theight: 48,
-\t\tborderRadius: 12,
-\t\tmarginEnd: 8,
-\t\tbackgroundColor: '#1e1f22',
-\t\tborderWidth: 1,
-\t\tborderColor: '#2b2d31',
-\t},
-\tserverActive: {
-\t\tbackgroundColor: '#5865f2',
-\t\tborderColor: '#5865f2',
-\t},
+	serverButton: {
+		width: 48,
+		height: 48,
+		borderRadius: 12,
+		marginEnd: 8,
+		backgroundColor: '#1e1f22',
+		borderWidth: 1,
+		borderColor: '#2b2d31',
+	},
+	serverActive: {
+		backgroundColor: '#5865f2',
+		borderColor: '#5865f2',
+	},
 	icon: { width: 20, height: 20, tintColor: '#b5bac1' },
 })
