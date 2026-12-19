@@ -192,9 +192,9 @@ function animate(open: boolean, instant: boolean) {
 	animationFrame = requestAnimationFrame(tick)
 }
 
-export function refresh(instant = false) {
+export function refresh(instant = false, force = false) {
 	const next = compute()
-	if (key(next) === key(shown)) return
+	if (!force && key(next) === key(shown)) return
 	const wasOpen = shown.length > 0
 	shown = next
 	if (custom) nudge()
