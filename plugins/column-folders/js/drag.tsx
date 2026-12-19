@@ -407,6 +407,15 @@ export function DragLayer() {
 	const show = R.useSharedValue(0)
 	const small = R.useSharedValue(0)
 	sv = { px, py, show, small }
+	const previewStyle = R.useAnimatedStyle(() => ({
+		opacity: show.value,
+		transform: [
+			{ translateX: px.value - 30 },
+			{ translateY: py.value - 30 },
+			{ scale: 1 - small.value * 0.12 },
+		],
+	}))
+	const Guild = ui.Guild
 	return (
 		<View
 			ref={v => {
@@ -414,8 +423,27 @@ export function DragLayer() {
 			}}
 			collapsable={false}
 			pointerEvents="none"
-			style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
-		/>
+			style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 9999 }}
+		>
+			<R.Animated.View
+				style={[
+					{
+						position: 'absolute',
+						left: 0,
+						top: 0,
+						width: 60,
+						height: 60,
+						alignItems: 'center',
+						justifyContent: 'center',
+					},
+					previewStyle,
+				]}
+			>
+				{current != null && Guild
+					? createElement(Guild, { guildId: String(current) })
+					: null}
+			</R.Animated.View>
+		</View>
 	)
 }
 
