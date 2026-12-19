@@ -56,7 +56,8 @@ const getColumnLayout = (rail: number, count: number, panelBase = rail) => {
 }
 
 export function Home({ real, p }: { real: any; p: any }) {
-	const w = railWidth()
+	const options = useOptions()
+	const w = options.columnWidth ?? railWidth()
 	const drawer = usesDrawer()
 	useEffect(() => {
 		if (drawer) return
@@ -74,7 +75,8 @@ export function Home({ real, p }: { real: any; p: any }) {
 }
 
 export function Panel(p: any) {
-	const w = railWidth()
+	const options = useOptions()
+	const w = options.columnWidth ?? railWidth()
 	const drawer = usesDrawer()
 	const base = (StyleSheet.flatten(p.style)?.left as number) ?? w
 	const list = useDisplay()

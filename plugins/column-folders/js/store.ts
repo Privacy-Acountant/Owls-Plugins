@@ -8,6 +8,7 @@ export interface Options {
 	sidebar: boolean
 	animate: boolean
 	animationDuration: number
+	columnWidth: number
 	rail: RailLook
 	header: Header
 	names: boolean
@@ -23,6 +24,7 @@ export const defaults: Options = {
 	sidebar: true,
 	animate: true,
 	animationDuration: 216,
+	columnWidth: 72,
 	rail: 'icons',
 	header: 'always',
 	names: true,

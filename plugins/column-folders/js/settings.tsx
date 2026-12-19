@@ -64,6 +64,30 @@ function Page() {
 					/>
 				</TableRowGroup>
 
+				<TableRowGroup title="Layout">
+					<TableSwitchRow
+						label="Allow multiple folders open"
+						subLabel="When off, opening a folder closes the previously open folder"
+						disabled={off}
+						value={!s.oneOpen}
+						onValueChange={(multiple: boolean) => set({ oneOpen: !multiple })}
+					/>
+				</TableRowGroup>
+
+				<TableRowGroup title={`Folder column width · ${s.columnWidth ?? 72} pt`}>
+					<Slider
+						minimumValue={56}
+						maximumValue={96}
+						minValue={56}
+						maxValue={96}
+						step={2}
+						value={s.columnWidth ?? 72}
+						onValueChange={(value: number) => set({ columnWidth: Math.max(56, Math.min(96, Math.round(value / 2) * 2)) })}
+						onChange={(value: number) => set({ columnWidth: Math.max(56, Math.min(96, Math.round(value / 2) * 2)) })}
+						disabled={off}
+					/>
+				</TableRowGroup>
+
 				<TableRowGroup title={`Animation duration · ${duration} ms`}>
 					<Slider
 						minimumValue={50}
@@ -117,12 +141,6 @@ function Page() {
 						disabled={off || s.header === 'never'}
 						value={s.names}
 						onValueChange={(names: boolean) => set({ names })}
-					/>
-					<TableSwitchRow
-						label="One folder at a time"
-						subLabel="Turn off to keep multiple folders open in horizontally scrollable columns"
-						value={s.oneOpen}
-						onValueChange={(oneOpen: boolean) => set({ oneOpen })}
 					/>
 					<TableSwitchRow
 						label="Close after picking a server"
