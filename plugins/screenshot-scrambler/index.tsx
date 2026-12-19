@@ -15,7 +15,7 @@ import {
 	useContext,
 	useSyncExternalStore,
 } from 'react'
-import { closeOptions, Overlay, stopScramble } from './overlay'
+import { closeOptions, HeaderButton, stopScramble } from './overlay'
 import {
 	getVersion,
 	isActive,
@@ -104,16 +104,6 @@ function withRevealOnTap(node: ReactNode): ReactNode {
 		undefined,
 		Children.map(node.props.children, withRevealOnTap),
 	)
-}
-
-class OverlayBoundary extends Component<{ children: ReactNode }> {
-	state = { failed: false }
-	static getDerivedStateFromError() {
-		return { failed: true }
-	}
-	render() {
-		return this.state.failed ? null : this.props.children
-	}
 }
 
 export default plugin<{ jsonStorage: ScramblerSettings }>({
@@ -249,26 +239,24 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 			),
 		)
 
+		// Place the toggle in Discord's channel action row, beside Search.
+		// ChannelActions is the shared header action container for guild channels and DMs.
 		cleanup(
-			getModules(
-				withName('AppContainer'),
+			getModuleWithImportedPath<{ default: Render }>(
+				'modules/main_tabs_v2/native/channel/ChannelActions.tsx',
 				module => {
 					cleanup(
-						after(
-							module as { default: (...args: unknown[]) => ReactNode },
-							'default',
-							result => (
-								<Fragment>
-									{result}
-									<OverlayBoundary>
-										<Overlay />
-									</OverlayBoundary>
-								</Fragment>
-							),
-						),
+						after(module, 'default', result => {
+							if (!isValidElement<Props>(result)) return result
+							return cloneElement(
+								result,
+								undefined,
+								...Children.toArray(result.props.children),
+								<HeaderButton key="screenshot-scrambler-header-button" />,
+							)
+						}),
 					)
 				},
-				{ returnNamespace: true },
 			),
 		)
 	},
