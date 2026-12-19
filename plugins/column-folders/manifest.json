@@ -1,5 +1,5 @@
 {
-  "format":  1,
+  "format": 1,
   "id": "com.privacy-accountant.column-folders",
   "name": "Column Folders",
   "description": "Opens expanded server folders in a separate column beside the server rail.",
@@ -7,7 +7,7 @@
   "contributors": [
     "mlemception (upstream Better Folders code and design)"
   ],
-  "version": "0.2.11",
+  "version": "0.3.0",
   "dependencies": {
     "valenced.api": {
       "version": ">=1 <2"
