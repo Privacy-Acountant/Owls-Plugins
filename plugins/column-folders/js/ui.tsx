@@ -101,7 +101,7 @@ function Sidebar({ w }: { w: number }) {
 	const G = gh()
 	const horizontalScrollGesture = useMemo(() => {
 		if (!G?.Gesture?.Native) return null
-		return G.Gesture.Native().disallowInterruption(false)
+		return G.Gesture.Native().disallowInterruption(true)
 	}, [G])
 	const list = useDisplay()
 	const { viewportWidth } = getColumnLayout(w, list.length)
