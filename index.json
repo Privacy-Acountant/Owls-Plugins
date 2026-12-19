@@ -139,7 +139,7 @@
         "mlemception (upstream Better Folders code and design)"
       ],
       "channels": {
-        "latest": "0.3.9"
+        "latest": "0.3.11"
       },
       "versions": {
         "0.1.0": {
@@ -328,6 +328,19 @@
           "url": "https://privacy-acountant.github.io/Owls-Plugins/pool/com.privacy-accountant.column-folders@0.3.1.zip",
           "sha256": "e21d8acb9fbce12e885ed7eeb1836332e82ec5274eb3af3d8b25c8d2eb00274e",
           "size": 9852,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": ">=358.15"
+            }
+          }
+        },
+        "0.3.11": {
+          "url": "https://privacy-acountant.github.io/Owls-Plugins/pool/com.privacy-accountant.column-folders@0.3.11.zip",
+          "sha256": "7821b242df41b2674da77e9fb4a0e3d8fae78d592b9f2500c95a42995bfd02b1",
+          "size": 10400,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
