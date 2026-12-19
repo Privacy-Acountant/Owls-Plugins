@@ -238,22 +238,19 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 			),
 		)
 
-		// Place the toggle in Discord's channel action row, beside Search.
-		// ChannelActions is the shared header action container for guild channels and DMs.
+		// Render the toggle as a sibling of SearchButton. Patching the outer
+		// ChannelActions container places it in a separate vertical section.
 		cleanup(
 			getModuleWithImportedPath<{ default: Render }>(
-				'modules/main_tabs_v2/native/channel/ChannelActions.tsx',
+				'modules/main_tabs_v2/native/shared_components/SearchButton.tsx',
 				module => {
 					cleanup(
-						after(module, 'default', result => {
-							if (!isValidElement<Props>(result)) return result
-							return cloneElement(
-								result,
-								undefined,
-								<HeaderButton key="screenshot-scrambler-header-button" />,
-								...Children.toArray(result.props.children),
-							)
-						}),
+						after(module, 'default', result => (
+							<>
+								{result}
+								<HeaderButton key="screenshot-scrambler-header-button" />
+							</>
+						)),
 					)
 				},
 			),
