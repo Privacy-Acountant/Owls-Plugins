@@ -421,21 +421,26 @@ export function DragLayer() {
 	const animated = !!(R?.useSharedValue && R?.useAnimatedStyle && R?.Animated?.View)
 	// Keep shared values stable across the rerender triggered when dragging starts.
 	const values = useRef<any>(null)
-	if (!values.current) {
-		values.current = {
-			px: animated ? R.useSharedValue(0) : { value: 0 },
-			py: animated ? R.useSharedValue(0) : { value: 0 },
-			show: animated ? R.useSharedValue(0) : { value: 0 },
-			small: animated ? R.useSharedValue(0) : { value: 0 },
-			animated,
-		}
-	}
+	// Reanimated hooks must be called on every render when that runtime is present.
+	const px = animated ? R.useSharedValue(0) : { value: 0 }
+	const py = animated ? R.useSharedValue(0) : { value: 0 }
+	const show = animated ? R.useSharedValue(0) : { value: 0 }
+	const small = animated ? R.useSharedValue(0) : { value: 0 }
+	if (!values.current) values.current = { px, py, show, small, animated }
 	sv = values.current
 	const active = useDragging()
 	const Guild = ui.Guild
 	const previewContent = active != null && Guild
 		? createElement(Guild, { guildId: String(active) })
 		: null
+	const previewStyle = animated ? R.useAnimatedStyle(() => ({
+		opacity: values.current.show.value,
+		transform: [
+			{ translateX: values.current.px.value - 30 },
+			{ translateY: values.current.py.value - 30 },
+			{ scale: 1 - values.current.small.value * 0.12 },
+		],
+	})) : null
 	if (!animated) {
 		return (
 			<View
@@ -457,14 +462,6 @@ export function DragLayer() {
 			</View>
 		)
 	}
-	const previewStyle = R.useAnimatedStyle(() => ({
-		opacity: values.current.show.value,
-		transform: [
-			{ translateX: values.current.px.value - 30 },
-			{ translateY: values.current.py.value - 30 },
-			{ scale: 1 - values.current.small.value * 0.12 },
-		],
-	}))
 	return (
 		<View
 			ref={v => { layer = v }}
