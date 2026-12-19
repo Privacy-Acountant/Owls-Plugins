@@ -41,26 +41,12 @@ function Page() {
 	return (
 		<ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 64 }}>
 			<Stack spacing={24}>
-				<TableRowGroup>
+				<TableRowGroup title="General">
 					<TableSwitchRow
 						label="Folder sidebar"
 						subLabel="Open folders in their own column next to your servers"
 						value={s.sidebar}
 						onValueChange={(sidebar: boolean) => set({ sidebar })}
-					/>
-					<TableSwitchRow
-						label="Animate"
-						subLabel="Slide the panel over like Discord does"
-						disabled={off}
-						value={s.animate}
-						onValueChange={(animate: boolean) => set({ animate })}
-					/>
-					<TableSwitchRow
-						label="Swipe to close"
-						subLabel="Swipe left on the sidebar to close it"
-						disabled={off}
-						value={s.swipe}
-						onValueChange={(swipe: boolean) => set({ swipe })}
 					/>
 				</TableRowGroup>
 
@@ -72,75 +58,91 @@ function Page() {
 						value={!s.oneOpen}
 						onValueChange={(multiple: boolean) => set({ oneOpen: !multiple })}
 					/>
+					<TableRowGroup title={`Folder column width · ${s.columnWidth ?? 72} pt`}>
+						<Slider
+							minimumValue={56}
+							maximumValue={96}
+							minValue={56}
+							maxValue={96}
+							step={2}
+							value={s.columnWidth ?? 72}
+							onValueChange={(value: number) => set({ columnWidth: Math.max(56, Math.min(96, Math.round(value / 2) * 2)) })}
+							onChange={(value: number) => set({ columnWidth: Math.max(56, Math.min(96, Math.round(value / 2) * 2)) })}
+							disabled={off}
+						/>
+					</TableRowGroup>
 				</TableRowGroup>
 
-				<TableRowGroup title={`Folder column width · ${s.columnWidth ?? 72} pt`}>
-					<Slider
-						minimumValue={56}
-						maximumValue={96}
-						minValue={56}
-						maxValue={96}
-						step={2}
-						value={s.columnWidth ?? 72}
-						onValueChange={(value: number) => set({ columnWidth: Math.max(56, Math.min(96, Math.round(value / 2) * 2)) })}
-						onChange={(value: number) => set({ columnWidth: Math.max(56, Math.min(96, Math.round(value / 2) * 2)) })}
-						disabled={off}
-					/>
-				</TableRowGroup>
-
-				<TableRowGroup title={`Animation duration · ${duration} ms`}>
-					<Slider
-						minimumValue={50}
-						maximumValue={800}
-						minValue={50}
-						maxValue={800}
-						step={10}
-						value={duration}
-						onValueChange={updateDuration}
-						onChange={updateDuration}
-						onSlidingComplete={saveDuration}
-						onChangeEnd={saveDuration}
-						disabled={off || !s.animate}
-					/>
-				</TableRowGroup>
-
-				<TableRadioGroup
-					title="Folders in the server list"
-					value={s.rail}
-					onChange={(rail: RailLook) => set({ rail })}
-				>
-					<TableRadioRow
-						label="Server icons"
-						subLabel="Small server icons, folder icon while open"
-						value="icons"
-					/>
-					<TableRadioRow
-						label="Folder icon"
-						subLabel="Always show the folder icon"
-						value="folder"
-					/>
-				</TableRadioGroup>
-
-				<TableRadioGroup
-					title="Folder icon in the sidebar"
-					value={s.header}
-					onChange={(header: Header) => set({ header })}
-				>
-					<TableRadioRow label="Always" value="always" />
-					<TableRadioRow
-						label="When more than one folder is open"
-						value="many"
-					/>
-					<TableRadioRow label="Never" value="never" />
-				</TableRadioGroup>
-
-				<TableRowGroup title="Behavior">
+				<TableRowGroup title="Appearance">
+					<TableRadioGroup
+						title="Folders in the server list"
+						value={s.rail}
+						onChange={(rail: RailLook) => set({ rail })}
+					>
+						<TableRadioRow
+							label="Server icons"
+							subLabel="Small server icons, folder icon while open"
+							value="icons"
+						/>
+						<TableRadioRow
+							label="Folder icon"
+							subLabel="Always show the folder icon"
+							value="folder"
+						/>
+					</TableRadioGroup>
+					<TableRadioGroup
+						title="Folder icon in the sidebar"
+						value={s.header}
+						onChange={(header: Header) => set({ header })}
+					>
+						<TableRadioRow label="Always" value="always" />
+						<TableRadioRow
+							label="When more than one folder is open"
+							value="many"
+						/>
+						<TableRadioRow label="Never" value="never" />
+					</TableRadioGroup>
 					<TableSwitchRow
 						label="Folder name"
 						subLabel="Show the name under the folder icon in the sidebar"
 						disabled={off || s.header === 'never'}
 						value={s.names}
 						onValueChange={(names: boolean) => set({ names })}
+					/>
+				</TableRowGroup>
+
+				<TableRowGroup title="Animation">
+					<TableSwitchRow
+						label="Animate"
+						subLabel="Slide the panel over like Discord does"
+						disabled={off}
+						value={s.animate}
+						onValueChange={(animate: boolean) => set({ animate })}
+					/>
+					<TableRowGroup title={`Animation duration · ${duration} ms`}>
+						<Slider
+							minimumValue={50}
+							maximumValue={800}
+							minValue={50}
+							maxValue={800}
+							step={10}
+							value={duration}
+							onValueChange={updateDuration}
+							onChange={updateDuration}
+							onSlidingComplete={saveDuration}
+							onChangeEnd={saveDuration}
+							disabled={off || !s.animate}
+						/>
+					</TableRowGroup>
+				</TableRowGroup>
+
+				<TableRowGroup title="Navigation & behavior">
+					<TableSwitchRow
+						label="Swipe to close"
+						subLabel="Swipe left on the sidebar to close it"
+						disabled={off}
+						value={s.swipe}
+						onValueChange={(swipe: boolean) => set({ swipe })}
 					/>
 					<TableSwitchRow
 						label="Close after picking a server"
@@ -169,5 +171,4 @@ function Page() {
 				</TableRowGroup>
 			</Stack>
 		</ScrollView>
-	)
 }
