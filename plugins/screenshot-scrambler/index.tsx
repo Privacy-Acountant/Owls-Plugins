@@ -105,6 +105,33 @@ function withRevealOnTap(node: ReactNode): ReactNode {
 	)
 }
 
+
+// The individual DM header uses a dedicated component rather than IconActionButton.
+// Insert the toggle immediately before its search action (after call/video actions).
+function withDmHeaderButton(node: ReactNode): ReactNode {
+	if (!isValidElement<Props>(node)) return node
+	const child = node.props.children
+	const iconType = isValidElement(child) ? child.type : null
+	const iconName =
+		typeof iconType === 'function'
+			? (iconType as { displayName?: string; name?: string }).displayName ||
+			  (iconType as { name?: string }).name
+			: (iconType as { displayName?: string } | null)?.displayName
+	if (iconName === 'MagnifyingGlassIcon') {
+		return (
+			<Fragment>
+				<HeaderButton key="screenshot-scrambler-dm-header-button" />
+				{node}
+			</Fragment>
+		)
+	}
+	return cloneElement(
+		node,
+		undefined,
+		Children.map(node.props.children, withDmHeaderButton),
+	)
+}
+
 export default plugin<{ jsonStorage: ScramblerSettings }>({
 	jsonStorage: { load: true, default: defaults },
 	SettingsComponent: Settings,
@@ -317,5 +344,24 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 				},
 			),
 		)
+
+		// Individual DM headers render call, video and search actions through
+		// PrivateChannelButtons. Insert the scrambler immediately before Search.
+		cleanup(
+			getModules(
+				withMemoOf('PrivateChannelButtons'),
+				module => {
+					const memo = (module as { default: { type: Render } }).default
+					cleanup(
+						instead(memo, 'type', function (this: unknown, args, original) {
+							const result = Reflect.apply(original, this, args) as ReactNode
+							return withDmHeaderButton(result)
+						}),
+					)
+				},
+				{ returnNamespace: true },
+			),
+		)
+
 	},
 })
