@@ -38,6 +38,7 @@ export function toggleScramble() {
 }
 
 export function NativeDmHeaderAction({ action }: { action: import('react').ReactNode }) {
+	const current = useSettings()
 	const [EyeSlashIcon, setEyeSlashIcon] = useState<
 		ReturnType<typeof lookupGeneratedIconComponent>
 	>()
@@ -51,7 +52,7 @@ export function NativeDmHeaderAction({ action }: { action: import('react').React
 	}, [])
 
 	if (!isValidElement<Record<string, any>>(action)) return action
-	if (!EyeSlashIcon) return action
+	if (!current.showButton || !EyeSlashIcon) return action
 	const originalIcon = action.props.children
 	const iconProps = isValidElement<Record<string, any>>(originalIcon) ? originalIcon.props : {}
 	const injected = cloneElement(action, {
