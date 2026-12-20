@@ -232,16 +232,72 @@ function ChatRow({ c, i }: { c: ReturnType<typeof palette>; i: number }) {
 	)
 }
 
-/** Messages: static settings preview; the live message animations are handled natively. */
-function MessagesPreview({}: { s: ModuleSettings; W: number }) {
+/** Messages: lightweight animated settings preview, isolated from the full effect interpolator. */
+function MessagesPreview({ s }: { s: ModuleSettings; W: number }) {
 	const c = useMemo(palette, [])
+	const rows = useRef([...Array(4)].map(() => new Animated.Value(0))).current
+	const shift = useRef(new Animated.Value(0)).current
+	const gone = useRef(new Animated.Value(1)).current
+
+	useEffect(() => {
+		let stopped = false
+		let loop: Animated.CompositeAnimation
+		const reset = () => {
+			rows.forEach(v => v.setValue(0))
+			shift.setValue(0)
+			gone.setValue(1)
+		}
+		const duration = Math.max(120, s.duration || 320)
+		const stagger = Math.max(0, s.stagger ?? 30)
+		const enter = () => {
+			if (stopped) return
+			reset()
+			loop = Animated.sequence([
+				Animated.delay(250),
+				Animated.stagger(stagger, rows.map(v =>
+					Animated.parallel([
+						Animated.timing(v, { toValue: 1, duration, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+					]),
+				)),
+				Animated.delay(850),
+				Animated.parallel([
+					Animated.timing(gone, { toValue: 0, duration, easing: Easing.in(Easing.quad), useNativeDriver: true }),
+					Animated.timing(shift, { toValue: 1, duration: s.shift === false ? 0 : (s.shiftDuration ?? 200), easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+				]),
+				Animated.delay(500),
+			])
+			loop.start(({ finished }) => {
+				if (finished && !stopped) enter()
+			})
+		}
+		enter()
+		return () => {
+			stopped = true
+			loop?.stop()
+		}
+	}, [s.duration, s.stagger, s.shift, s.shiftDuration])
+
+	const rowHeight = 30
+	const gap = 10
 	return (
 		<View style={{ ...fill, padding: 14, justifyContent: 'flex-end' }}>
-			{[0, 1, 2, 3].map(i => (
-				<View key={i} style={{ marginTop: i ? 10 : 0 }}>
-					<ChatRow c={c} i={i} />
-				</View>
-			))}
+			{rows.map((v, i) => {
+				const isRemoved = i === 2
+				const translateY = Animated.add(
+					v.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }),
+					isRemoved ? 0 : shift.interpolate({ inputRange: [0, 1], outputRange: [0, rowHeight + gap] }),
+				)
+				return (
+					<Animated.View
+						key={i}
+						style={[
+							{ marginTop: i ? gap : 0, opacity: isRemoved ? Animated.multiply(v, gone) : v, transform: [{ translateY }] },
+						]}
+					>
+						<ChatRow c={c} i={i} />
+					</Animated.View>
+				)
+			})}
 		</View>
 	)
 }
