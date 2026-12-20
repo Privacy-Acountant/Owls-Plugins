@@ -3,6 +3,7 @@ import {
 	ToastActionCreators,
 } from '@valenced/discord/actions'
 import { Design } from '@valenced/discord/design'
+import { getAssetIdByName } from '@valenced/assets'
 import { Stores } from '@valenced/discord/flux'
 import { getModules } from '@valenced/modules/finders'
 import {
@@ -10,7 +11,6 @@ import {
 	withProps,
 } from '@valenced/modules/finders/filters'
 import { instead } from '@valenced/patcher'
-import { lookupGeneratedIconComponent } from '@valenced/utils/discord'
 import { cloneElement, createElement, isValidElement } from 'react'
 import { StyleSheet, View } from 'react-native'
 import ReplySheet from './reply-sheet'
@@ -104,7 +104,7 @@ const snowflake = () => (BigInt(Date.now() - 1420070400000) << 22n).toString()
 
 function withButton(
 	el: ReactElement<{ style?: StyleProp<ViewStyle> }>,
-	icon: ReturnType<typeof lookupGeneratedIconComponent>,
+	icon: number,
 	onPress: () => void,
 ) {
 	const style = (StyleSheet.flatten(el.props.style) ?? {}) as Record<
@@ -123,6 +123,8 @@ function withButton(
 				{cloneElement(el, { style: inner })}
 				<Design.IconButton
 					icon={icon}
+					size="sm"
+					variant="tertiary"
 					onPress={onPress}
 					accessibilityLabel="Reply to status"
 				/>
@@ -232,7 +234,7 @@ export default plugin({
 			)
 		}
 
-		const ReplyIcon = lookupGeneratedIconComponent('ArrowAngleLeftUpIcon')
+		const ReplyIcon = getAssetIdByName('ArrowAngleLeftUpIcon')
 
 		function StatusPillWithReplyButton(
 			allProps: StatusPillProps & { Pill: Pill<StatusPillProps> },
