@@ -4,6 +4,7 @@ import {
 	ToastActionCreators,
 } from '@valenced/discord/actions'
 import { Design } from '@valenced/discord/design'
+import { lookupGeneratedIconComponent } from '@valenced/utils/discord'
 import { useSyncExternalStore } from 'react'
 import { ScrollView, useWindowDimensions } from 'react-native'
 import {
@@ -96,10 +97,30 @@ export function HeaderButton(_props: { variant?: 'default' | 'server' } = {}) {
 
 	if (!current.showButton) return null
 
-	// Retain the known-working native icon button while the themed icon approach is corrected.
+	// Resolve the generated icon at render time. It may not be registered when
+	// this plugin module is first evaluated, so keep the native fallback.
+	const EyeSlashIcon = lookupGeneratedIconComponent('EyeSlashIcon')
+
+	if (!EyeSlashIcon) {
+		return (
+			<Design.IconButton
+				icon={getAssetIdByName('EyeSlashIcon')}
+				accessibilityRole="button"
+				accessibilityLabel={active ? 'Disable Screenshot Scrambler' : 'Enable Screenshot Scrambler'}
+				onPress={toggleScramble}
+				onLongPress={openOptions}
+				delayLongPress={500}
+				size="sm"
+				variant={isServerButton ? 'secondary' : 'secondary-overlay'}
+				style={isServerButton ? undefined : { opacity: 0.7 }}
+			/>
+		)
+	}
+
 	return (
-		<Design.IconButton
-			icon={getAssetIdByName('EyeSlashIcon')}
+		<Design.Button
+			text=""
+			renderIcon={() => <EyeSlashIcon color="text-subtle" size="sm" />}
 			accessibilityRole="button"
 			accessibilityLabel={active ? 'Disable Screenshot Scrambler' : 'Enable Screenshot Scrambler'}
 			onPress={toggleScramble}
