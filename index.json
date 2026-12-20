@@ -850,7 +850,7 @@
       "author": "Yumistra (https://github.com/Yumistra \"GitHub\")",
       "icon": "MagicWandIcon",
       "channels": {
-        "latest": "1.0.33"
+        "latest": "1.0.34"
       },
       "versions": {
         "1.0.31": {
@@ -883,6 +883,19 @@
           "url": "https://privacy-acountant.github.io/Owls-Plugins/pool/yumistra.better-animations@1.0.33.zip",
           "sha256": "781d66265aed40fef80d1d5bf21fe6f095c76471a9315132eb7321ad63ba1fe4",
           "size": 111956,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "1.0.34": {
+          "url": "https://privacy-acountant.github.io/Owls-Plugins/pool/yumistra.better-animations@1.0.34.zip",
+          "sha256": "6e49d6d29c3bf9e96142741f515cd7c95f295e1639e94cdd2376a748f8654126",
+          "size": 112633,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
