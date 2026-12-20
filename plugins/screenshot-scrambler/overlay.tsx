@@ -11,7 +11,12 @@ import {
 	lookupGeneratedIconComponent,
 	withGeneratedIconComponent,
 } from '@valenced/utils/discord'
-import { createElement, useEffect, useState, useSyncExternalStore } from 'react'
+import {
+	createElement,
+	useEffect,
+	useState,
+	useSyncExternalStore,
+} from 'react'
 
 import { ScrollView, useWindowDimensions } from 'react-native'
 import {
@@ -177,7 +182,9 @@ export function HeaderButton(_props: {
 			..._props.nativeProps,
 			IconComponent: EyeSlashIcon,
 			accessibilityRole: 'button',
-			accessibilityLabel: active ? 'Disable Screenshot Scrambler' : 'Enable Screenshot Scrambler',
+			accessibilityLabel: active
+				? 'Disable Screenshot Scrambler'
+				: 'Enable Screenshot Scrambler',
 			label: 'Screenshot Scrambler',
 			tooltip: 'Screenshot Scrambler',
 			title: 'Screenshot Scrambler',
