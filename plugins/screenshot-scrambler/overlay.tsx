@@ -4,6 +4,7 @@ import {
 	ToastActionCreators,
 } from '@valenced/discord/actions'
 import { Design } from '@valenced/discord/design'
+import { lookupGeneratedIconComponent } from '@valenced/utils/discord'
 import { useSyncExternalStore } from 'react'
 
 import { ScrollView, useWindowDimensions } from 'react-native'
@@ -97,17 +98,37 @@ export function HeaderButton(_props: { variant?: 'default' | 'server' } = {}) {
 
 	if (!current.showButton) return null
 
+	if (isServerButton) {
+		return (
+			<Design.IconButton
+				icon={getAssetIdByName('EyeSlashIcon')}
+				accessibilityRole="button"
+				accessibilityLabel={active ? 'Disable Screenshot Scrambler' : 'Enable Screenshot Scrambler'}
+				onPress={toggleScramble}
+				onLongPress={openOptions}
+				delayLongPress={500}
+				size="sm"
+				variant="secondary"
+			/>
+		)
+	}
+
+	// Resolve the generated icon while rendering, after the plugin APIs are available.
+	const EyeSlashIcon = lookupGeneratedIconComponent('EyeSlashIcon')
+
 	return (
-		<Design.IconButton
-			icon={getAssetIdByName('EyeSlashIcon')}
+		<Design.Button
+			text=""
+			iconPosition="start"
+			renderIcon={() => EyeSlashIcon ? <EyeSlashIcon color="text-subtle" size="sm" /> : null}
 			accessibilityRole="button"
 			accessibilityLabel={active ? 'Disable Screenshot Scrambler' : 'Enable Screenshot Scrambler'}
 			onPress={toggleScramble}
 			onLongPress={openOptions}
 			delayLongPress={500}
 			size="sm"
-			variant="secondary"
-			style={isServerButton ? undefined : { opacity: 0.7 }}
+			variant="secondary-overlay"
+			style={{ opacity: 0.7 }}
 		/>
 	)
 }
