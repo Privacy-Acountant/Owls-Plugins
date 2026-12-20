@@ -393,15 +393,57 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 								})
 								return (
 									<Fragment>
+										{injected}
 										{result}
-									<HeaderButton
+									</Fragment>
+								)
+							},
+						),
+					)
+				},
+			),
+		)
+
+		// IconActionButton is rendered inside the actual horizontal channel-header
+		// action row. Add the toggle beside the Search action, not to ChannelActions'
+		// outer wrapper (which places it on a separate line).
+		cleanup(
+			getModuleWithImportedPath<{ default: Render }>(
+				'modules/main_tabs_v2/native/shared_components/IconActionButton.tsx',
+				module => {
+					audit('Channel-info IconActionButton module hook attached', { hasDefault: typeof module.default === 'function' })
+					cleanup(
+						instead(
+							module,
+							'default',
+							function (this: unknown, args, original) {
+								const [props, ...rest] = args
+								const result = Reflect.apply(original, this, args)
+								const icon = props?.IconComponent
+								const name =
+									typeof icon === 'function'
+										? icon.displayName || icon.name
+										: icon?.type?.displayName || icon?.type?.name
+								const isSearch =
+									typeof name === 'string' && /MagnifyingGlassIcon/i.test(name)
+								// This hook is exclusively for the channel-info search row.
+								// Server-chat injection is handled separately above.
+								if (!isSearch) return result
+								audit('Channel-info native search action', {
+									props: nodeSummary({ type: 'IconActionButton props', props }),
+									result: nodeSummary(result),
+								})
+								return (
+									<Fragment>
+																				{result}
+<HeaderButton
 											channelInfo
 											nativeAction={original}
 											nativeProps={props}
 											key="screenshot-scrambler-channel-info-button"
 										/>
 									</Fragment>
-									)
+								)
 							},
 						),
 					)
