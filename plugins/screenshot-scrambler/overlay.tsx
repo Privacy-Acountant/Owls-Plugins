@@ -151,7 +151,7 @@ export function HeaderButton(_props: { variant?: 'default' | 'server' } = {}) {
 		<Design.Button
 			text=""
 			iconPosition="start"
-			renderIcon={() => <EyeSlashIcon color="text-subtle" size="sm" />}
+			renderIcon={() => <EyeSlashIcon color="interactive-normal" size="sm" />}
 			accessibilityRole="button"
 			accessibilityLabel={active ? 'Disable Screenshot Scrambler' : 'Enable Screenshot Scrambler'}
 			onPress={toggleScramble}
