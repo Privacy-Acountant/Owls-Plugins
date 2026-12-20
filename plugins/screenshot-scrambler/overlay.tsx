@@ -28,6 +28,12 @@ export function startScramble() {
 	})
 }
 
+export function showButtonDiagnostic(message: string) {
+	ToastActionCreators.open('SCREENSHOT_SCRAMBLER_DIAGNOSTICS', {
+		text: message,
+	})
+}
+
 export function stopScramble() {
 	setScrambled(false)
 }
@@ -61,14 +67,21 @@ export function NativeDmHeaderAction({ action }: { action: import('react').React
 	if (!current.showButton || !EyeSlashIcon) return action
 	const originalIcon = action.props.children
 	const iconProps = isReactElementLike(originalIcon) ? originalIcon.props : {}
-	const injected = cloneElement(action as any, {
+	const replacement: Record<string, any> = {
 		accessibilityRole: 'button',
 		accessibilityLabel: isActive() ? 'Disable Screenshot Scrambler' : 'Enable Screenshot Scrambler',
 		onPress: toggleScramble,
 		onLongPress: openOptions,
 		delayLongPress: 500,
-	}, createElement(EyeSlashIcon, iconProps))
-	return createElement(Fragment, null, injected, action)
+	}
+	if (action.props.IconComponent !== undefined)
+		replacement.IconComponent = EyeSlashIcon
+	if (action.props.icon !== undefined && typeof action.props.icon !== 'number')
+		replacement.icon = EyeSlashIcon
+	const injectedIcon = createElement(EyeSlashIcon, iconProps)
+	return originalIcon != null
+		? cloneElement(action as any, replacement, injectedIcon)
+		: cloneElement(action as any, replacement)
 }
 
 export function closeOptions() {
