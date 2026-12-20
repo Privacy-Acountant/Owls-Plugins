@@ -39,6 +39,7 @@ type ButtonAudit = (label: string, details: unknown) => void
 
 // Captured from Discord's own channel-header action module and reused in server chat.
 let NativeIconActionButton: Render | undefined
+let NativeIconActionButtonProps: Props | undefined
 
 // Log component structure and styling-relevant props without recording channel,
 // server, user, or message identifiers.
@@ -353,7 +354,7 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 									props: nodeSummary({ type: 'IconButton props', props }),
 									result: nodeSummary(result),
 								})
-								if (!NativeIconActionButton) {
+								if (!NativeIconActionButton || !NativeIconActionButtonProps) {
 									audit('Server-chat native IconActionButton unavailable', {
 										fallback: 'Original Invite action only; waiting for native component module',
 									})
@@ -364,7 +365,7 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 								const injected = createElement(HeaderButton, {
 									channelInfo: true,
 									nativeAction: NativeIconActionButton,
-									nativeProps: {},
+									nativeProps: NativeIconActionButtonProps,
 									key: 'screenshot-scrambler-server-header-button',
 								})
 								return (
@@ -412,6 +413,7 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 									/(Invite|AddFriend|PersonAdd|UserPlus|Friends)/i.test(name) ||
 									/Invite Friends/i.test(label)
 								if (!isSearch && !isInvite) return result
+								if (isSearch) NativeIconActionButtonProps = props
 								audit(`Channel-info IconActionButton ${isSearch ? 'search' : 'invite'} action`, {
 									props: nodeSummary({ type: 'IconActionButton props', props }),
 									result: nodeSummary(result),
