@@ -49,6 +49,18 @@ function isReactElementLike(value: unknown): value is import('react').ReactEleme
 		typeof (value as { props?: unknown }).props === 'object'
 }
 
+function swapSearchIcon(node: any, Icon: any, depth = 0): any {
+	if (Array.isArray(node)) return node.map(item => swapSearchIcon(item, Icon, depth))
+	if (!isReactElementLike(node)) return node
+	const nameOf = (t: any) =>
+		typeof t === 'string' ? t : t?.displayName || t?.name || t?.type?.name || ''
+	const icon = node.props.IconComponent ?? node.props.icon
+	if (/MagnifyingGlassIcon/i.test(nameOf(node.type)) || /MagnifyingGlassIcon/i.test(nameOf(icon?.type ?? icon)))
+		return createElement(Icon, node.props)
+	if (depth > 8 || node.props.children == null) return node
+	return cloneElement(node, undefined, swapSearchIcon(node.props.children, Icon, depth + 1))
+}
+
 export function NativeDmHeaderAction({ action }: { action: import('react').ReactNode }) {
 	const current = useSettings()
 	useSyncExternalStore(subscribeScramble, getVersion)
@@ -66,9 +78,8 @@ export function NativeDmHeaderAction({ action }: { action: import('react').React
 	}, [])
 
 	if (!isReactElementLike(action)) return action
-	if (!current.showButton || !EyeSlashIcon) return action
-	const originalIcon = action.props.children
-	const iconProps = isReactElementLike(originalIcon) ? originalIcon.props : {}
+	if (!current.showButton) return action
+	if (!EyeSlashIcon) return null
 	const replacement: Record<string, any> = {
 		accessibilityRole: 'button',
 		accessibilityLabel: active ? 'Disable Screenshot Scrambler' : 'Enable Screenshot Scrambler',
@@ -77,13 +88,12 @@ export function NativeDmHeaderAction({ action }: { action: import('react').React
 		onLongPress: openOptions,
 		delayLongPress: 500,
 	}
-	if (action.props.IconComponent !== undefined)
-		replacement.IconComponent = EyeSlashIcon
+	if (action.props.IconComponent !== undefined) replacement.IconComponent = EyeSlashIcon
 	if (action.props.icon !== undefined && typeof action.props.icon !== 'number')
 		replacement.icon = EyeSlashIcon
-	const injectedIcon = createElement(EyeSlashIcon, iconProps)
-	return originalIcon != null
-		? cloneElement(action as any, replacement, injectedIcon)
+	const children = action.props.children
+	return children != null
+		? cloneElement(action as any, replacement, swapSearchIcon(children, EyeSlashIcon))
 		: cloneElement(action as any, replacement)
 }
 
@@ -164,6 +174,27 @@ export function HeaderButton(_props: {
 	}, [])
 
 	if (!current.showButton) return null
+
+	if (_props.variant === 'server' && _props.nativeAction) {
+		const sib = _props.nativeProps ?? {}
+		const asset = getAssetIdByName('EyeSlashIcon')
+		const swap: Record<string, any> = {}
+		if (typeof sib.icon === 'number' && asset != null) swap.icon = asset
+		else if (EyeSlashIcon) {
+			if (sib.icon !== undefined) swap.icon = EyeSlashIcon
+			else swap.IconComponent = EyeSlashIcon
+		} else return null
+		return createElement(_props.nativeAction, {
+			...sib,
+			...swap,
+			accessibilityRole: 'button',
+			accessibilityLabel: active ? 'Disable Screenshot Scrambler' : 'Enable Screenshot Scrambler',
+			onPress: toggleScramble,
+			onLongPress: openOptions,
+			delayLongPress: 500,
+			key: 'screenshot-scrambler-server-header-action',
+		})
+	}
 
 	// The channel-info row uses Discord's own IconActionButton implementation.
 	// Keep its native layout, sizing, and theme tint; DM and server-chat buttons
