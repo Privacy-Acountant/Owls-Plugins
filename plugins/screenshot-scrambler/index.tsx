@@ -453,6 +453,7 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 					const memo = (module as { default: { type: Render } }).default
 					cleanup(
 						instead(memo, 'type', function (this: unknown, args, original) {
+							audit('DM PrivateChannelButtons render reached', {})
 							const result = Reflect.apply(original, this, args) as ReactNode
 							return withDmHeaderButton(result, audit)
 						}),
