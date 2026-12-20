@@ -332,7 +332,7 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 								if (!isSearch && !isInvite) return result
 								return (
 									<Fragment>
-										<HeaderButton variant={isInvite ? "server" : "default"} key={isSearch
+										<HeaderButton nativeAction={isSearch ? original : undefined} nativeProps={isSearch ? props : undefined} variant={isInvite ? "server" : "default"} key={isSearch
 											? "screenshot-scrambler-header-button"
 											: "screenshot-scrambler-server-header-button"} />
 										{result}
