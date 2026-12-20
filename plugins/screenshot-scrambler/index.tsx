@@ -193,7 +193,12 @@ function withDmHeaderButton(node: ReactNode, audit: ButtonAudit): ReactNode {
 			action: nodeSummary(node),
 			iconTree: nodeSummary(children),
 		})
-		return <NativeDmHeaderAction key="screenshot-scrambler-dm-header-button" action={node} />
+		return (
+			<Fragment key="screenshot-scrambler-dm-header">
+				<NativeDmHeaderAction key="screenshot-scrambler-dm-header-button" action={node} />
+				{node}
+			</Fragment>
+		)
 	}
 
 	if (Array.isArray(children)) {
@@ -382,6 +387,7 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 								// Do not borrow channel-info props or its native component.
 								const injected = createElement(HeaderButton, {
 									variant: 'server',
+									nativeProps: props,
 									key: 'screenshot-scrambler-server-header-button',
 								})
 								return (
