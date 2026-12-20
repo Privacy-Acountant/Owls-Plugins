@@ -435,13 +435,13 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 								})
 								return (
 									<Fragment>
+										{result}
 										<HeaderButton
 											channelInfo
 											nativeAction={original}
 											nativeProps={props}
 											key="screenshot-scrambler-channel-info-button"
 										/>
-										{result}
 									</Fragment>
 								)
 							},
