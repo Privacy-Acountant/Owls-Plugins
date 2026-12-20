@@ -92,6 +92,62 @@ const withMemoOf = createFilterGenerator<[name: string]>(
 	([name]) => `screenshot-scrambler.memoOf(${name})`,
 )
 
+
+function injectAfterPersistentSearch(node: ReactNode): ReactNode {
+	if (Array.isArray(node)) {
+		let changed = false
+		const next = node.map(item => {
+			const updated = injectAfterPersistentSearch(item)
+			changed ||= updated !== item
+			return updated
+		})
+		return changed ? next : node
+	}
+	if (!isReactElementLike(node)) return node
+	const props = node.props ?? {}
+	const children = props.children
+	const styleEntries = (Array.isArray(props.style) ? props.style : [props.style])
+		.filter(value => value && typeof value === 'object')
+	const isHorizontalRow = styleEntries.some(style => style.flexDirection === 'row')
+	if (
+		isHorizontalRow &&
+		Array.isArray(children) &&
+		children.length > 0 &&
+		!children.some(child =>
+			isReactElementLike(child) &&
+			(child.key === 'screenshot-scrambler-server-header-button' ||
+				child.props?.accessibilityLabel === 'Enable Screenshot Scrambler' ||
+				child.props?.accessibilityLabel === 'Disable Screenshot Scrambler'),
+		)
+	) {
+		const search = children[0]
+		const isSearchControl =
+			isReactElementLike(search) &&
+			(typeof search.props?.onPress === 'function' ||
+				containsComponent(search, /SearchButtonContent|MagnifyingGlassIcon/i))
+		if (isSearchControl) {
+			const injected = createElement(HeaderButton, {
+				variant: 'server',
+				nativeProps: { variant: 'tertiary', size: 'sm' },
+				key: 'screenshot-scrambler-server-header-button',
+			})
+			return cloneElement(node, undefined, [search, injected, ...children.slice(1)])
+		}
+	}
+	if (children == null) return node
+	if (Array.isArray(children)) {
+		let changed = false
+		const next = children.map(child => {
+			const updated = injectAfterPersistentSearch(child)
+			changed ||= updated !== child
+			return updated
+		})
+		return changed ? cloneElement(node, undefined, next) : node
+	}
+	const next = injectAfterPersistentSearch(children)
+	return next === children ? node : cloneElement(node, undefined, next)
+}
+
 // DM list previews put a markup renderer inside the Text, and its output never
 // reaches a Text patch, so scramble the markup it is given.
 function withScrambledMarkup(node: unknown) {
@@ -354,53 +410,29 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 			),
 		)
 
-		// GuildSearchAndInvite imports the IconButton module as a namespace and calls
-		// its named IconButton export. getModuleWithImportedPath returns that module's
-		// exports directly, so patch the named function (not a nested IconButton field).
+		// Anchor the server-chat button to GuildSearchAndInvite's persistent Search row.
+		// The Invite action is conditional on canInvite, so it cannot be our insertion point.
 		cleanup(
-			getModuleWithImportedPath<{ IconButton: Render }>(
-				'design/components/Button/native/IconButton.native.tsx',
+			getModules(
+				withMemoOf('ConnectedGuildSearchAndInviteInner'),
 				module => {
-					audit('Server-chat IconButton module hook attached', {})
-					if (typeof module.IconButton !== 'function') {
-						audit('Server-chat IconButton export missing', { exports: Object.keys(module) })
-						return
-					}
+					const memo = (module as { default: { type: Render } }).default
 					cleanup(
-						instead(
-							module,
-							'IconButton',
-							function (this: unknown, args, original) {
-								const [props, ...rest] = args
-								const result = Reflect.apply(original, this, args)
-								const label = props?.accessibilityLabel
-								if (
-									typeof label !== 'string' ||
-									!/(invite|add friends)/i.test(label)
-								)
-									return result
-								audit('Server-chat native IconButton action', {
-									props: nodeSummary({ type: 'IconButton props', props }),
-									result: nodeSummary(result),
-								})
-								// Server chat deliberately uses the stock Valenced button.
-								// Do not borrow channel-info props or its native component.
-								const injected = createElement(HeaderButton, {
-									variant: 'server',
-									nativeAction: original,
-									nativeProps: props,
-									key: 'screenshot-scrambler-server-header-button',
-								})
-								return (
-									<Fragment>
-										{injected}
-										{result}
-									</Fragment>
-								)
-							},
-						),
+						instead(memo, 'type', function (this: unknown, args, original) {
+							const element = Reflect.apply(original, this, args) as ReactNode
+							if (!isReactElementLike(element) || componentName(element.type) !== 'GuildSearchAndInvite')
+								return element
+							const Inner = element.type as Render
+						function ScramblerGuildSearchAndInvite(props: Props) {
+							const rendered = Reflect.apply(Inner, this, [props]) as ReactNode
+							return injectAfterPersistentSearch(rendered)
+						}
+						audit('Server-chat persistent Search row hook attached', {})
+						return createElement(ScramblerGuildSearchAndInvite, element.props)
+						}),
 					)
 				},
+				{ returnNamespace: true },
 			),
 		)
 
