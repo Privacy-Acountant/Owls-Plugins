@@ -873,17 +873,30 @@
     },
     "k1ngop.profile-replies": {
       "name": "Profile Replies",
-      "description": "Reply to a friend's custom status from their profile using a dedicated button.",
+      "description": "Reply to, react to, or copy a friend's custom status from their profile.",
       "author": "k1ng_op <641266820187160576> (https://github.com/k1ng0p \"GitHub\")",
       "icon": "ic_swipe_reply_24px",
       "channels": {
-        "latest": "1.1.10"
+        "latest": "1.1.11"
       },
       "versions": {
         "1.1.10": {
           "url": "https://privacy-acountant.github.io/Owls-Plugins/pool/k1ngop.profile-replies@1.1.10.zip",
           "sha256": "9cfcc3b3a15c34d6d3fc37f087f334974dd10014e79c429cfbc25e4d4b2627d0",
           "size": 2272,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "1.1.11": {
+          "url": "https://privacy-acountant.github.io/Owls-Plugins/pool/k1ngop.profile-replies@1.1.11.zip",
+          "sha256": "1388cea35e301810960bc915cc8caaf7328c3f06ec1d1a83fd6cc7d4818ea082",
+          "size": 3330,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
