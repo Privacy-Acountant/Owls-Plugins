@@ -37,9 +37,8 @@ type Props = Record<string, any>
 type Render = (props: Props, ...rest: unknown[]) => ReactNode
 type ButtonAudit = (label: string, details: unknown) => void
 
-// Captured from Discord's own channel-header action module and reused in server chat.
-let NativeIconActionButton: Render | undefined
-let NativeIconActionButtonProps: Props | undefined
+// Channel-info keeps Discord's native action component locally; server chat and DMs
+// use their own independent button implementations.
 
 // Log component structure and styling-relevant props without recording channel,
 // server, user, or message identifiers.
@@ -166,19 +165,34 @@ function isReactElementLike(value: unknown): value is ReactElement<Props> {
 		typeof (value as { props?: unknown }).props === 'object'
 }
 
-// Insert the toggle immediately before the native search action.
+// Discord's compiled DM header can return arrays and nested legacy React
+// elements. Search the whole subtree for the native search icon, then wrap only
+// the Pressable that owns its onPress handler.
+function containsComponent(node: unknown, pattern: RegExp, depth = 0): boolean {
+	if (Array.isArray(node))
+		return node.some(item => containsComponent(item, pattern, depth))
+	if (!isReactElementLike(node)) return false
+	if (pattern.test(componentName(node.type))) return true
+	return depth < 8 && containsComponent(node.props.children, pattern, depth + 1)
+}
+
 function withDmHeaderButton(node: ReactNode, audit: ButtonAudit): ReactNode {
+	if (Array.isArray(node))
+		return node.map(item => withDmHeaderButton(item, audit))
 	if (!isReactElementLike(node)) return node
-	const child = node.props.children
-	const iconName = isReactElementLike(child) ? componentName(child.type) : ''
-	if (/MagnifyingGlassIcon/i.test(iconName)) {
-		audit('DM header search action and neighboring structure', {
+
+	const children = node.props.children
+	const isSearchAction =
+		typeof node.props.onPress === 'function' &&
+		containsComponent(children, /MagnifyingGlassIcon/i)
+	if (isSearchAction) {
+		audit('DM native search Pressable found', {
 			action: nodeSummary(node),
-			icon: nodeSummary(child),
+			iconTree: nodeSummary(children),
 		})
 		return <NativeDmHeaderAction key="screenshot-scrambler-dm-header-button" action={node} />
 	}
-	const children = node.props.children
+
 	if (Array.isArray(children)) {
 		const next = children.map(item => withDmHeaderButton(item, audit))
 		return cloneElement(node, undefined, ...next)
@@ -354,18 +368,10 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 									props: nodeSummary({ type: 'IconButton props', props }),
 									result: nodeSummary(result),
 								})
-								if (!NativeIconActionButton || !NativeIconActionButtonProps) {
-									audit('Server-chat native IconActionButton unavailable', {
-										fallback: 'Original Invite action only; waiting for native component module',
-									})
-									return result
-								}
-								// Reuse the exact native IconActionButton component used by
-								// the working channel-info placement.
+								// Server chat deliberately uses the stock Valenced button.
+								// Do not borrow channel-info props or its native component.
 								const injected = createElement(HeaderButton, {
-									channelInfo: true,
-									nativeAction: NativeIconActionButton,
-									nativeProps: NativeIconActionButtonProps,
+									variant: 'server',
 									key: 'screenshot-scrambler-server-header-button',
 								})
 								return (
@@ -388,7 +394,6 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 			getModuleWithImportedPath<{ default: Render }>(
 				'modules/main_tabs_v2/native/shared_components/IconActionButton.tsx',
 				module => {
-					NativeIconActionButton = module.default
 					cleanup(
 						instead(
 							module,
@@ -401,33 +406,22 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 									typeof icon === 'function'
 										? icon.displayName || icon.name
 										: icon?.type?.displayName || icon?.type?.name
-								const label = [
-									props?.accessibilityLabel,
-									props?.label,
-									props?.tooltip,
-									props?.title,
-								].filter(value => typeof value === 'string').join(' ')
-								const isSearch = typeof name === 'string' && /MagnifyingGlassIcon/i.test(name)
-								const isInvite =
-									typeof name === 'string' &&
-									/(Invite|AddFriend|PersonAdd|UserPlus|Friends)/i.test(name) ||
-									/Invite Friends/i.test(label)
-								if (!isSearch && !isInvite) return result
-								if (isSearch) NativeIconActionButtonProps = props
-								audit(`Channel-info IconActionButton ${isSearch ? 'search' : 'invite'} action`, {
+								const isSearch =
+									typeof name === 'string' && /MagnifyingGlassIcon/i.test(name)
+								// This hook is exclusively for the channel-info search row.
+								// Server-chat injection is handled separately above.
+								if (!isSearch) return result
+								audit('Channel-info native search action', {
 									props: nodeSummary({ type: 'IconActionButton props', props }),
 									result: nodeSummary(result),
 								})
 								return (
 									<Fragment>
 										<HeaderButton
-											channelInfo={isSearch}
-											nativeAction={isSearch ? original : undefined}
-											nativeProps={isSearch ? props : undefined}
-											variant={isInvite ? "server" : "default"}
-											key={isSearch
-												? "screenshot-scrambler-header-button"
-												: "screenshot-scrambler-server-header-button"}
+											channelInfo
+											nativeAction={original}
+											nativeProps={props}
+											key="screenshot-scrambler-channel-info-button"
 										/>
 										{result}
 									</Fragment>
