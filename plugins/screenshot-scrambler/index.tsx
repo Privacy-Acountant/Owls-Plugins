@@ -68,8 +68,10 @@ function nodeSummary(node: any, depth = 0): unknown {
 		propKeys: Object.keys(props),
 		icon: typeof icon === 'number' ? 'asset-id' : componentName(icon?.type ?? icon),
 		style: styleSummary(props.style),
+		buttonStyle: styleSummary(props.buttonStyle),
+		iconStyle: styleSummary(props.iconStyle),
 	}
-	for (const key of ['variant', 'size', 'color', 'accessibilityRole', 'disabled']) {
+	for (const key of ['variant', 'size', 'color', 'iconColor', 'buttonColor', 'backgroundColor', 'tintColor', 'opacity', 'iconSize', 'accessibilityRole', 'disabled', 'active', 'selected']) {
 		if (props[key] !== undefined && ['string', 'number', 'boolean'].includes(typeof props[key]))
 			summary[key] = props[key]
 	}
@@ -152,7 +154,7 @@ function withRevealOnTap(node: ReactNode): ReactNode {
 
 // The individual DM header uses a dedicated component rather than IconActionButton.
 // Insert the toggle immediately before its search action (after call/video actions).
-function withDmHeaderButton(node: ReactNode, audit: ButtonAudit): ReactNode {
+function withDmHeaderButton(node: ReactNode, audit: ButtonAudit, siblings?: ReactNode[]): ReactNode {
 	if (!isValidElement<Props>(node)) return node
 	const child = node.props.children
 	const iconType = isValidElement(child) ? child.type : null
@@ -165,6 +167,7 @@ function withDmHeaderButton(node: ReactNode, audit: ButtonAudit): ReactNode {
 		audit('DM header search action and neighboring structure', {
 			action: nodeSummary(node),
 			icon: nodeSummary(child),
+			siblings: siblings?.map(item => nodeSummary(item)),
 		})
 		return (
 			<Fragment>
@@ -176,7 +179,7 @@ function withDmHeaderButton(node: ReactNode, audit: ButtonAudit): ReactNode {
 	return cloneElement(
 		node,
 		undefined,
-		Children.map(node.props.children, child => withDmHeaderButton(child, audit)),
+		Children.map(node.props.children, child => withDmHeaderButton(child, audit, Children.toArray(node.props.children))),
 	)
 }
 
