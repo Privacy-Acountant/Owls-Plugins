@@ -12,13 +12,26 @@
       ],
       "icon": "TextIcon",
       "channels": {
-        "latest": "0.1.15"
+        "latest": "0.1.16"
       },
       "versions": {
         "0.1.15": {
           "url": "https://privacy-acountant.github.io/Owls-Plugins/pool/bleelblep.text-animation@0.1.15.zip",
           "sha256": "19cdc13924ab7e38444745d82a2aa4aa8241c2899ba37bc11d16ccf50514f4e6",
           "size": 33308,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "0.1.16": {
+          "url": "https://privacy-acountant.github.io/Owls-Plugins/pool/bleelblep.text-animation@0.1.16.zip",
+          "sha256": "b6a3c660b8a533170677c1b8df5b98ac6cfd6cfbb794106eab6a6330586dc27b",
+          "size": 33501,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
