@@ -107,109 +107,20 @@ export function HeaderButton(_props: {
 	const current = useSettings()
 	useSyncExternalStore(subscribeScramble, getVersion)
 	const active = isActive()
-	const isServerButton = _props.variant === 'server'
-	const [EyeSlashIcon, setEyeSlashIcon] = useState<
-		ReturnType<typeof lookupGeneratedIconComponent>
-	>()
-
-	// Subscribe to the icon module instead of relying on a one-time lookup.
-	// Keep the native asset as a visible fallback until the generated component resolves.
-	useEffect(() => {
-		const cancel = getModules(
-			withGeneratedIconComponent('EyeSlashIcon'),
-			module => setEyeSlashIcon(() => module.EyeSlashIcon),
-			{ max: 1, returnNamespace: true },
-		)
-		return cancel
-	}, [])
 
 	if (!current.showButton) return null
 
-	if (isServerButton) {
-		return (
-			<Design.IconButton
-				icon={getAssetIdByName('EyeSlashIcon')}
-				accessibilityRole="button"
-				accessibilityLabel={active ? 'Disable Screenshot Scrambler' : 'Enable Screenshot Scrambler'}
-				onPress={toggleScramble}
-				onLongPress={openOptions}
-				delayLongPress={500}
-				size="sm"
-				variant="secondary"
-			/>
-		)
-	}
-
-	if (_props.nativeAction) {
-		if (!EyeSlashIcon) {
-			return (
-				<Design.IconButton
-					icon={getAssetIdByName('EyeSlashIcon')}
-					accessibilityRole="button"
-					accessibilityLabel={active ? 'Disable Screenshot Scrambler' : 'Enable Screenshot Scrambler'}
-					onPress={toggleScramble}
-					onLongPress={openOptions}
-					delayLongPress={500}
-					size="sm"
-					variant="secondary-overlay"
-					style={{ opacity: 0.7 }}
-				/>
-			)
-		}
-		// Reuse Discord's own header action component and its inherited icon tint.
-		// Copying the search action's props preserves the exact native sizing,
-		// hit target, and theme-aware icon rendering.
-		return createElement(_props.nativeAction, {
-			..._props.nativeProps,
-			// The DM action renders its icon through children; replace the copied
-			// search-icon child as well as the optional IconComponent prop.
-			children: createElement(EyeSlashIcon, { size: 'sm' }),
-			IconComponent: EyeSlashIcon,
-			accessibilityRole: 'button',
-			accessibilityLabel: active
-				? 'Disable Screenshot Scrambler'
-				: 'Enable Screenshot Scrambler',
-			label: 'Screenshot Scrambler',
-			tooltip: 'Screenshot Scrambler',
-			title: 'Screenshot Scrambler',
-			onPress: toggleScramble,
-			onLongPress: openOptions,
-			delayLongPress: 500,
-			key: 'screenshot-scrambler-native-header-action',
-		})
-	}
-
-
-	if (!EyeSlashIcon) {
-		return (
-			<Design.IconButton
-				icon={getAssetIdByName('EyeSlashIcon')}
-				accessibilityRole="button"
-				accessibilityLabel={active ? 'Disable Screenshot Scrambler' : 'Enable Screenshot Scrambler'}
-				onPress={toggleScramble}
-				onLongPress={openOptions}
-				delayLongPress={500}
-				size="sm"
-				variant="secondary-overlay"
-				style={{ opacity: 0.7 }}
-			/>
-		)
-	}
-
-
+	// Clean baseline: use the same stock Valenced icon button in DMs and
+	// server chats. No copied search-action props, custom tint, or opacity.
 	return (
-		<Design.Button
-			text=""
-			iconPosition="start"
-			renderIcon={() => <EyeSlashIcon size="sm" />}
+		<Design.IconButton
+			icon={getAssetIdByName('EyeSlashIcon')}
 			accessibilityRole="button"
 			accessibilityLabel={active ? 'Disable Screenshot Scrambler' : 'Enable Screenshot Scrambler'}
 			onPress={toggleScramble}
 			onLongPress={openOptions}
 			delayLongPress={500}
 			size="sm"
-			variant="secondary-overlay"
-			style={{ opacity: 0.7 }}
 		/>
 	)
 }
