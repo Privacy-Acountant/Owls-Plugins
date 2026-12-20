@@ -4,6 +4,7 @@ import {
 	ToastActionCreators,
 } from '@valenced/discord/actions'
 import { Design } from '@valenced/discord/design'
+import { lookupGeneratedIconComponent } from '@valenced/utils/discord'
 import { useSyncExternalStore } from 'react'
 import { ScrollView, useWindowDimensions } from 'react-native'
 import {
@@ -17,6 +18,7 @@ import {
 import { CATEGORIES, updateSettings, useSettings } from './storage'
 
 const ALERT_KEY = 'dev.benjii.screenshot-scrambler.options'
+const EyeSlashIcon = lookupGeneratedIconComponent('EyeSlashIcon')!
 
 export function startScramble() {
 	setScrambled(true)
@@ -96,11 +98,12 @@ export function HeaderButton(_props: { variant?: 'default' | 'server' } = {}) {
 
 	if (!current.showButton) return null
 
-	// Server menus use a contained button beside Search and Invite Friends.
-	// Keep the regular chat and DM actions as compact tertiary icon buttons.
+	// Use a generated Discord icon so its semantic colour follows the active theme.
+	// Keep the existing compact button variants and regular/DM opacity.
 	return (
-		<Design.IconButton
-			icon={getAssetIdByName('EyeSlashIcon')}
+		<Design.Button
+			text=""
+			renderIcon={() => <EyeSlashIcon color="text-subtle" size="sm" />}
 			accessibilityRole="button"
 			accessibilityLabel={active ? 'Disable Screenshot Scrambler' : 'Enable Screenshot Scrambler'}
 			onPress={toggleScramble}
