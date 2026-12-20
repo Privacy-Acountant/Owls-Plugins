@@ -877,9 +877,22 @@
       "author": "k1ng_op <641266820187160576> (https://github.com/k1ng0p \"GitHub\")",
       "icon": "ic_swipe_reply_24px",
       "channels": {
-        "latest": "1.1.9"
+        "latest": "1.1.10"
       },
       "versions": {
+        "1.1.10": {
+          "url": "https://privacy-acountant.github.io/Owls-Plugins/pool/k1ngop.profile-replies@1.1.10.zip",
+          "sha256": "9cfcc3b3a15c34d6d3fc37f087f334974dd10014e79c429cfbc25e4d4b2627d0",
+          "size": 2272,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
         "1.1.7": {
           "url": "https://privacy-acountant.github.io/Owls-Plugins/pool/k1ngop.profile-replies@1.1.7.zip",
           "sha256": "47f36c34545eb1bc10bebfefea711296e78b16bb23cf131980ad9d6fa103a1e5",
