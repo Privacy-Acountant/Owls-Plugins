@@ -161,7 +161,7 @@ function withRevealOnTap(node: ReactNode): ReactNode {
 // Discord so the traversal can reach the native search PressableOpacity.
 function isReactElementLike(value: unknown): value is ReactElement<Props> {
 	return typeof value === 'object' && value !== null &&
-		'$typeof' in value && 'props' in value &&
+		'$$typeof' in value && 'props' in value &&
 		typeof (value as { props?: unknown }).props === 'object'
 }
 
