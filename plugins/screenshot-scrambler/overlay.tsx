@@ -158,23 +158,8 @@ export function HeaderButton(_props: {
 		)
 	}
 
-	if (!EyeSlashIcon) {
-		return (
-			<Design.IconButton
-				icon={getAssetIdByName('EyeSlashIcon')}
-				accessibilityRole="button"
-				accessibilityLabel={active ? 'Disable Screenshot Scrambler' : 'Enable Screenshot Scrambler'}
-				onPress={toggleScramble}
-				onLongPress={openOptions}
-				delayLongPress={500}
-				size="sm"
-				variant="secondary-overlay"
-				style={{ opacity: 0.7 }}
-			/>
-		)
-	}
-
 	if (_props.nativeAction) {
+		if (!EyeSlashIcon) return null
 		// Reuse Discord's own header action component and its inherited icon tint.
 		// Copying the search action's props preserves the exact native sizing,
 		// hit target, and theme-aware icon rendering.
@@ -194,6 +179,24 @@ export function HeaderButton(_props: {
 			key: 'screenshot-scrambler-native-header-action',
 		})
 	}
+
+
+	if (!EyeSlashIcon) {
+		return (
+			<Design.IconButton
+				icon={getAssetIdByName('EyeSlashIcon')}
+				accessibilityRole="button"
+				accessibilityLabel={active ? 'Disable Screenshot Scrambler' : 'Enable Screenshot Scrambler'}
+				onPress={toggleScramble}
+				onLongPress={openOptions}
+				delayLongPress={500}
+				size="sm"
+				variant="secondary-overlay"
+				style={{ opacity: 0.7 }}
+			/>
+		)
+	}
+
 
 	return (
 		<Design.Button
