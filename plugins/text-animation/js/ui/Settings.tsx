@@ -19,6 +19,28 @@ export default function Settings({ api }: { api: PluginApi<{ jsonStorage: TextAn
 	const s = useSettings(api.jsonStorage)
 	const change = (patch: Partial<TextAnimationStorage>) => update(patch, api.jsonStorage)
 	const [sample, setSample] = React.useState('')
+	// Local slider values keep labels responsive while Valenced's native Slider
+	// reports changes through either callback alias.
+	const [duration, setDuration] = React.useState(s.duration)
+	const [slideDp, setSlideDp] = React.useState(s.slideDp)
+	const [popAmount, setPopAmount] = React.useState(s.popAmount)
+	const [tiltAmount, setTiltAmount] = React.useState(s.tiltAmount)
+	const [cursorSpeed, setCursorSpeed] = React.useState(s.cursorSpeed)
+
+	React.useEffect(() => {
+		setDuration(s.duration)
+		setSlideDp(s.slideDp)
+		setPopAmount(s.popAmount)
+		setTiltAmount(s.tiltAmount)
+		setCursorSpeed(s.cursorSpeed)
+	}, [s.duration, s.slideDp, s.popAmount, s.tiltAmount, s.cursorSpeed])
+
+	const updateDuration = (v: number) => { const next = Math.max(120, Math.min(900, Math.round(v / 20) * 20)); setDuration(next); change({ duration: next }) }
+	const updateSlideDp = (v: number) => { const next = Math.max(2, Math.min(30, Math.round(v))); setSlideDp(next); change({ slideDp: next }) }
+	const updatePopAmount = (v: number) => { const next = Math.max(25, Math.min(200, Math.round(v / 5) * 5)); setPopAmount(next); change({ popAmount: next }) }
+	const updateTiltAmount = (v: number) => { const next = Math.max(25, Math.min(200, Math.round(v / 5) * 5)); setTiltAmount(next); change({ tiltAmount: next }) }
+	const updateCursorSpeed = (v: number) => { const next = Math.max(6, Math.min(40, Math.round(v))); setCursorSpeed(next); change({ cursorSpeed: next }) }
+
 
 	// While this page is open every text field animates, so the try-it box below does too.
 	React.useEffect(() => {
@@ -86,65 +108,73 @@ export default function Settings({ api }: { api: PluginApi<{ jsonStorage: TextAn
 					{/* Related sliders share one group (settings design guide §3.6). */}
 					{s.typing ? (
 						<TableRowGroup title="Adjust">
-							<FieldRow label={`Speed — ${s.duration} ms per letter`}>
+							<FieldRow label={`Speed — ${duration} ms per letter`}>
 								<Slider
 									step={20}
-									value={s.duration}
+									value={duration}
 									minimumValue={120}
 
 									minValue={120}
 									maximumValue={900}
 
 									maxValue={900}
-									onValueChange={(v: number) => change({ duration: Math.round(v / 20) * 20 })}
-									onChange={(v: number) => change({ duration: Math.round(v / 20) * 20 })}
+									onValueChange={updateDuration}
+									onChange={updateDuration}
+									onSlidingComplete={updateDuration}
+									onChangeEnd={updateDuration}
 								/>
 							</FieldRow>
 							{s.slide ? (
-								<FieldRow label={`Slide distance — ${s.slideDp}`}>
+								<FieldRow label={`Slide distance — ${slideDp}`}>
 									<Slider
 										step={1}
-										value={s.slideDp}
+										value={slideDp}
 										minimumValue={2}
 
 										minValue={2}
 										maximumValue={30}
 
 										maxValue={30}
-										onValueChange={(v: number) => change({ slideDp: Math.round(v) })}
-									onChange={(v: number) => change({ slideDp: Math.round(v) })}
+										onValueChange={updateSlideDp}
+									onChange={updateSlideDp}
+									onSlidingComplete={updateSlideDp}
+									onChangeEnd={updateSlideDp}
 									/>
 								</FieldRow>
 							) : null}
 							{s.pop ? (
-								<FieldRow label={`Pop strength — ${s.popAmount}%`}>
+								<FieldRow label={`Pop strength — ${popAmount}%`}>
 									<Slider
 										step={5}
-										value={s.popAmount}
+										value={popAmount}
 										minimumValue={25}
 
 										minValue={25}
 										maximumValue={200}
 
 										maxValue={200}
-										onValueChange={(v: number) => change({ popAmount: Math.round(v / 5) * 5 })}
-									onChange={(v: number) => change({ popAmount: Math.round(v / 5) * 5 })}
+										onValueChange={updatePopAmount}
+									onChange={updatePopAmount}
+									onSlidingComplete={updatePopAmount}
+									onChangeEnd={updatePopAmount}
 									/>
 								</FieldRow>
 							) : null}
 							{s.tilt ? (
-								<FieldRow label={`Tilt strength — ${s.tiltAmount}%`}>
+								<FieldRow label={`Tilt strength — ${tiltAmount}%`}>
 									<Slider
 										step={5}
-										value={s.tiltAmount}
+										value={tiltAmount}
 										minimumValue={25}
 
 										minValue={25}
 										maximumValue={200}
 
 										maxValue={200}
-										onValueChange={(v: number) => change({ tiltAmount: Math.round(v / 5) * 5 })}
-									onChange={(v: number) => change({ tiltAmount: Math.round(v / 5) * 5 })}
+										onValueChange={updateTiltAmount}
+									onChange={updateTiltAmount}
+									onSlidingComplete={updateTiltAmount}
+									onChangeEnd={updateTiltAmount}
 									/>
 								</FieldRow>
 							) : null}
@@ -185,18 +215,20 @@ export default function Settings({ api }: { api: PluginApi<{ jsonStorage: TextAn
 									value={s.cursorTrail}
 									onValueChange={(cursorTrail: boolean) => change({ cursorTrail })}
 								/>
-								<FieldRow label={`Cursor speed — ${s.cursorSpeed}`} description="Higher catches up faster.">
+								<FieldRow label={`Cursor speed — ${cursorSpeed}`} description="Higher catches up faster.">
 									<Slider
 										step={1}
-										value={s.cursorSpeed}
+										value={cursorSpeed}
 										minimumValue={6}
 
 										minValue={6}
 										maximumValue={40}
 
 										maxValue={40}
-										onValueChange={(v: number) => change({ cursorSpeed: Math.round(v) })}
-									onChange={(v: number) => change({ cursorSpeed: Math.round(v) })}
+										onValueChange={updateCursorSpeed}
+									onChange={updateCursorSpeed}
+									onSlidingComplete={updateCursorSpeed}
+									onChangeEnd={updateCursorSpeed}
 									/>
 								</FieldRow>
 							</>
