@@ -120,11 +120,7 @@ function withDmHeaderButton(node: ReactNode): ReactNode {
 	if (iconName === 'MagnifyingGlassIcon') {
 		return (
 			<Fragment>
-				<HeaderButton
-					nativeAction={node.type}
-					nativeProps={node.props}
-					key="screenshot-scrambler-dm-header-button"
-				/>
+				<HeaderButton key="screenshot-scrambler-dm-header-button" />
 				{node}
 			</Fragment>
 		)
@@ -337,6 +333,7 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 								return (
 									<Fragment>
 										<HeaderButton
+											channelInfo={isSearch}
 											nativeAction={isSearch ? original : undefined}
 											nativeProps={isSearch ? props : undefined}
 											variant={isInvite ? "server" : "default"}
