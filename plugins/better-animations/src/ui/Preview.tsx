@@ -285,7 +285,7 @@ function MessagesPreview({ s }: { s: ModuleSettings; W: number }) {
 				const isRemoved = i === 2
 				const translateY = Animated.add(
 					v.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }),
-					isRemoved ? 0 : shift.interpolate({ inputRange: [0, 1], outputRange: [0, rowHeight + gap] }),
+					i < 2 ? shift.interpolate({ inputRange: [0, 1], outputRange: [0, rowHeight + gap] }),
 				)
 				return (
 					<Animated.View
