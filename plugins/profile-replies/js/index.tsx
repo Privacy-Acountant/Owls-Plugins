@@ -1,11 +1,14 @@
 import {
 	ActionSheetActionCreators,
+	ActionSheetActionCreatorsModuleId,
 	ToastActionCreators,
 } from '@valenced/discord/actions'
 import { Design } from '@valenced/discord/design'
 import { Stores } from '@valenced/discord/flux'
-import { getModules } from '@valenced/modules/finders'
+import { Clipboard } from '@valenced/externals/react-native-clipboard'
+import { getModules, lookupModule } from '@valenced/modules/finders'
 import {
+	withDependencies,
 	withName,
 	withProps,
 } from '@valenced/modules/finders/filters'
@@ -14,14 +17,32 @@ import { lookupGeneratedIconComponent } from '@valenced/utils/discord'
 import { cloneElement, createElement, isValidElement } from 'react'
 import { StyleSheet, View } from 'react-native'
 import ReplySheet from './reply-sheet'
-import type { ReactElement } from 'react'
+import SettingsComponent from './settings'
+import type { ComponentProps, FC, ReactElement } from 'react'
 import type { StyleProp, ViewStyle } from 'react-native'
+
+export interface Settings {
+	copy: boolean
+}
+
+const DefaultSettings: Settings = {
+	copy: true,
+}
 
 const ALERT_KEY = 'k1ngop.profile-replies'
 const CUSTOM_STATUS = 4
+const MENU_CLOSE_MS = 350
+
+const VERBS = {
+	reply: 'Replied to',
+	react: 'Reacted to',
+}
+
+type Kind = keyof typeof VERBS
 
 interface Target {
 	userId: string
+	subject: 'status'
 	text: string
 }
 
@@ -36,9 +57,17 @@ interface StatusPillProps {
 	user?: { id: string }
 }
 
+
 type Pill<P> = (
 	props: P,
 ) => ReactElement<{ style?: StyleProp<ViewStyle> }> | null
+
+interface EmojiSelection {
+	surrogates?: string
+	id?: string
+	name?: string
+	animated?: boolean
+}
 
 interface PresenceStore {
 	getActivities(userId: string): StatusActivity[]
@@ -60,20 +89,24 @@ interface MessageActions {
 		waitForChannelReady?: boolean,
 		extra?: object,
 	): Promise<{ ok?: boolean; status?: number; body?: unknown } | undefined>
+	receiveMessage(channelId: string, message: object): void
 }
 
 interface ChannelActions {
 	ensurePrivateChannel(userId: string): Promise<string | { id: string }>
 }
 
-const styles = StyleSheet.create({
-	statusRow: {
-		flexDirection: 'row',
-		alignItems: 'center',
-		gap: 6,
-	},
-})
+interface EmojiPicker {
+	openEmojiPickerActionSheet(options: {
+		onPressEmoji(selection: EmojiSelection): void
+		pickerIntention: number
+		reactionType: number
+		analyticsObject: string
+	}): void
+}
 
+// The status bubble offsets itself with its own root style. Keeping that on the
+// anchor instead lets the menu open on the visible pill and not on the space around it.
 const PLACEMENT_KEYS = new Set([
 	'margin',
 	'marginLeft',
@@ -93,20 +126,34 @@ const PLACEMENT_KEYS = new Set([
 	'transform',
 ])
 
-// Unicode status emoji can be quoted directly. Discord custom emoji are not
-// rendered inside the reply quote, so leave those out of the quoted text.
+// Unicode picks carry `surrogates`, custom ones come as `id`, `name` and `animated`.
+// The picker suffixes duplicate emoji names with `~n`, which breaks the mention.
+function emojiText({ surrogates, id, name, animated }: EmojiSelection) {
+	if (surrogates) return surrogates
+	if (id && name)
+		return `<${animated ? 'a' : ''}:${name.replace(/~\d+$/, '')}:${id}>`
+}
+
+// Server emoji don't render in a quote, so only Unicode emoji are kept.
 function statusText({ emoji, state }: StatusActivity) {
 	const unicode = emoji && !emoji.id ? (emoji.name ?? '') : ''
+
 	return `${unicode} ${state ?? ''}`.trim().replace(/\r?\n/g, ' ')
 }
 
+// Exactly what the profile shows, custom emoji included, for copying.
+function rawStatus({ emoji, state }: StatusActivity) {
+	const emojiText = emoji?.id
+		? `<${emoji.animated ? 'a' : ''}:${emoji.name}:${emoji.id}>`
+		: emoji?.name
+
+	return [emojiText, state].filter(Boolean).join(' ')
+}
+
+// Discord epoch is 2015-01-01
 const snowflake = () => (BigInt(Date.now() - 1420070400000) << 22n).toString()
 
-function withButton(
-	el: ReactElement<{ style?: StyleProp<ViewStyle> }>,
-	icon: ReturnType<typeof lookupGeneratedIconComponent>,
-	onPress: () => void,
-) {
+function anchorFor(el: ReturnType<Pill<never>> & object, ref: unknown) {
 	const style = (StyleSheet.flatten(el.props.style) ?? {}) as Record<
 		string,
 		unknown
@@ -118,26 +165,40 @@ function withButton(
 		(PLACEMENT_KEYS.has(key) ? outer : inner)[key] = style[key]
 
 	return (
-		<View style={outer}>
-			<View style={styles.statusRow}>
-				{cloneElement(el, { style: inner })}
-				<Design.IconButton
-					icon={icon}
-					onPress={onPress}
-					accessibilityLabel="Reply to status"
-				/>
-			</View>
+		<View
+			ref={ref as never}
+			collapsable={false}
+			pointerEvents="box-only"
+			style={outer}
+		>
+			{cloneElement(el, { style: inner })}
 		</View>
 	)
 }
 
-export default plugin({
-	start({ cleanup, plugin }) {
+function withoutPill<Props extends object>(
+	allProps: Props & { Pill: unknown },
+) {
+	return Object.fromEntries(
+		Object.entries(allProps).filter(([key]) => key !== 'Pill'),
+	) as Props
+}
+
+export default plugin<{ jsonStorage: Settings }>({
+	jsonStorage: {
+		load: true,
+		default: DefaultSettings,
+	},
+	start({ cleanup, jsonStorage: storage, plugin }) {
+		const enabled = (key: keyof Settings) =>
+			storage.cache?.[key] ?? DefaultSettings[key]
+
 		const refs: {
 			presence?: PresenceStore
 			friends?: RelationshipStore
 			messages?: MessageActions
 			channels?: ChannelActions
+			picker?: EmojiPicker
 		} = {}
 
 		cleanup(
@@ -148,7 +209,7 @@ export default plugin({
 				refs.friends ??= m
 			}),
 			getModules(
-				withProps<MessageActions>('sendMessage'),
+				withProps<MessageActions>('sendMessage', 'receiveMessage'),
 				m => {
 					refs.messages ??= m
 				},
@@ -157,6 +218,24 @@ export default plugin({
 				refs.channels ??= m
 			}),
 		)
+
+		// Loaded on first use. The picker is found through the modules it sits between.
+		function resolvePicker() {
+			const { ordered, relative } = withDependencies
+
+			refs.picker ??= lookupModule(
+				withDependencies<EmojiPicker>(
+					ordered([
+						relative(1),
+						ActionSheetActionCreatorsModuleId,
+						relative(2),
+					]),
+				).and(withProps('openEmojiPickerActionSheet')),
+				{ initialize: true },
+			)[0]
+
+			return refs.picker
+		}
 
 		const ownerOf = (activity: StatusActivity) =>
 			refs.friends
@@ -170,9 +249,11 @@ export default plugin({
 		const isFriend = (userId: string) =>
 			!!refs.friends?.getFriendIDs().includes(userId)
 
+		// Your own status opens its editor on tap, so it gets no menu.
 		const isSelf = (userId: string) =>
 			(Stores.UserStore as unknown as UserStore).getCurrentUser()?.id === userId
 
+		// Your own status pill gets an edit prop and opens the status editor on tap.
 		const isEditable = (props: object) =>
 			Object.entries(props).some(
 				([key, value]) => /^(on)?edit/i.test(key) && value,
@@ -180,12 +261,14 @@ export default plugin({
 
 		const nameOf = (userId: string) => {
 			const user = (Stores.UserStore as unknown as UserStore).getUser(userId)
+
 			return user?.globalName || user?.username || 'user'
 		}
 
-		async function send(target: Target, body: string) {
+		async function send(target: Target, kind: Kind, body: string) {
 			try {
 				const { channels, messages } = refs
+
 				if (!channels || !messages)
 					throw new Error(
 						`Missing Discord module: ${channels ? 'sendMessage' : 'ensurePrivateChannel'}`,
@@ -196,7 +279,7 @@ export default plugin({
 				const res = await messages.sendMessage(
 					typeof dm === 'string' ? dm : dm.id,
 					{
-						content: `> -# *Replied to ${nameOf(target.userId)}'s status*\n> ${quote}\n${body}`,
+						content: `> -# *${VERBS[kind]} ${nameOf(target.userId)}'s ${target.subject}*\n> ${quote}\n${body}`,
 						tts: false,
 						invalidEmojis: [],
 						validNonShortcutEmojis: [],
@@ -210,9 +293,11 @@ export default plugin({
 						`Send failed (${res.status}): ${JSON.stringify(res.body)}`,
 					)
 
-				ToastActionCreators.open(ALERT_KEY, { text: 'Reply sent' })
-			} catch (error) {
-				plugin.reportError(error)
+				ToastActionCreators.open(ALERT_KEY, {
+					text: kind === 'reply' ? 'Reply sent' : 'Reaction sent',
+				})
+			} catch (e) {
+				plugin.reportError(e)
 			}
 		}
 
@@ -222,72 +307,196 @@ export default plugin({
 				ALERT_KEY,
 				{
 					name: nameOf(target.userId),
-					subject: 'status',
+					subject: target.subject,
 					quote: target.text,
-					onSend: (reply: string) => {
+					onSend: reply => {
 						ActionSheetActionCreators.hideActionSheet(ALERT_KEY)
-						void send(target, reply)
+						send(target, 'reply', reply)
 					},
 				},
 			)
 		}
 
-		const ReplyIcon = lookupGeneratedIconComponent('ArrowAngleLeftUpIcon')
+		function openReact(target: Target) {
+			try {
+				const picker = resolvePicker()
 
-		function StatusPillWithReplyButton(
+				if (!picker) throw new Error('Missing Discord module: emoji picker')
+
+				picker.openEmojiPickerActionSheet({
+					onPressEmoji: selection => {
+						const emoji = selection && emojiText(selection)
+
+						if (!emoji)
+							return ToastActionCreators.open(ALERT_KEY, {
+								text: 'This emoji is not supported',
+							})
+
+						ActionSheetActionCreators.hideActionSheet()
+						send(target, 'react', emoji)
+					},
+					pickerIntention: 0,
+					reactionType: 0,
+					analyticsObject: 'Message',
+				})
+			} catch (e) {
+				plugin.reportError(e)
+			}
+		}
+
+		// Closing the menu hides action sheets, so the picker has to wait for it.
+		let pendingReact: ReturnType<typeof setTimeout> | undefined
+
+		cleanup(() => clearTimeout(pendingReact))
+
+		let ReactionIcon: ReturnType<typeof lookupGeneratedIconComponent>
+		let ReplyIcon: ReturnType<typeof lookupGeneratedIconComponent>
+		let CopyIcon: ReturnType<typeof lookupGeneratedIconComponent>
+
+		function TargetMenu({
+			subject,
+			text,
+			raw,
+			userId,
+			reply,
+			copy,
+			children,
+		}: {
+			subject: Target['subject']
+			text: string
+			raw: string
+			userId?: string
+			reply: boolean
+			copy: boolean
+			children: ComponentProps<typeof Design.ContextMenu>['children']
+		}) {
+			const target = reply && userId ? { userId, subject, text } : undefined
+
+			// triggerOnTap is missing from ContextMenuProps but supported by the menu.
+			const { ContextMenu: Menu } = Design as {
+				ContextMenu: FC<
+					ComponentProps<typeof Design.ContextMenu> & { triggerOnTap?: boolean }
+				>
+			}
+
+			ReactionIcon ??= lookupGeneratedIconComponent('ReactionIcon')
+			ReplyIcon ??= lookupGeneratedIconComponent('ArrowAngleLeftUpIcon')
+			CopyIcon ??= lookupGeneratedIconComponent('CopyIcon')
+
+			return (
+				<Menu
+					title={userId ? `${nameOf(userId)} — ${text}` : text || `Copy ${subject}`}
+					items={[
+						...(target
+							? [
+									{
+										label: 'React',
+										IconComponent: ReactionIcon,
+										action: () => {
+											clearTimeout(pendingReact)
+											pendingReact = setTimeout(
+												() => openReact(target),
+												MENU_CLOSE_MS,
+											)
+										},
+									},
+									{
+										label: 'Reply',
+										IconComponent: ReplyIcon,
+										action: () => openReply(target),
+									},
+								]
+							: []),
+						...(copy
+							? [
+									{
+										label: `Copy ${subject}`,
+										IconComponent: CopyIcon,
+										action: () => {
+											Clipboard.setString(raw)
+											ToastActionCreators.open(ALERT_KEY, { text: 'Copied' })
+										},
+									},
+								]
+							: []),
+					]}
+					triggerOnTap
+				>
+					{children}
+				</Menu>
+			)
+		}
+
+		// Renders the client's own pill inside the menu anchor, like Permission Viewer does with role pills.
+		function StatusPillWithMenu(
 			allProps: StatusPillProps & { Pill: Pill<StatusPillProps> },
 		) {
 			const { Pill } = allProps
-			const props = Object.fromEntries(
-				Object.entries(allProps).filter(([key]) => key !== 'Pill'),
-			) as StatusPillProps
+			const props = withoutPill<StatusPillProps>(allProps)
 			const el = Pill(props)
 			const activity = props.customStatusActivity
 			const userId = props.user?.id ?? (activity && ownerOf(activity))
+			const reply = !!userId && isFriend(userId)
+			const copy = enabled('copy')
 
 			if (
 				!isValidElement(el) ||
 				!activity ||
 				isEditable(props) ||
-				!userId ||
-				isSelf(userId) ||
-				!isFriend(userId)
+				(userId && isSelf(userId)) ||
+				!(reply || copy)
 			)
 				return el
 
-			return withButton(el, ReplyIcon, () =>
-				openReply({ userId, text: statusText(activity) }),
+			return (
+				<TargetMenu
+					subject="status"
+					text={statusText(activity)}
+					raw={rawStatus(activity)}
+					userId={userId}
+					reply={reply}
+					copy={copy}
+				>
+					{({ ref }) => anchorFor(el, ref)}
+				</TargetMenu>
 			)
 		}
 
-		cleanup(
-			getModules(
-				withName<Pill<StatusPillProps>>('UserProfileCustomStatusBubble'),
-				module => {
-					const namespace = module as unknown as {
-						default?: Pill<StatusPillProps>
-					}
-					if (typeof namespace?.default !== 'function') {
-						plugin.reportError(
-							new Error('UserProfileCustomStatusBubble has no default export.'),
-						)
-						return
-					}
+		function patchDefault<P extends object>(
+			name: string,
+			Wrapper: FC<P & { Pill: Pill<P> }>,
+		) {
+			cleanup(
+				getModules(
+					withName<Pill<P>>(name),
+					module => {
+						const namespace = module as unknown as { default?: Pill<P> }
 
-					cleanup(
-						instead(
-							namespace as { default: Pill<StatusPillProps> },
-							'default',
-							(args, original) =>
-								createElement(StatusPillWithReplyButton, {
-									...args[0],
-									Pill: original,
-								}) as ReturnType<Pill<StatusPillProps>>,
-						),
-					)
-				},
-				{ returnNamespace: true },
-			),
-		)
+						if (typeof namespace?.default !== 'function')
+							return plugin.reportError(
+								new Error(
+									`${name} has no default export, the menu cannot be installed.`,
+								),
+							)
+
+						cleanup(
+							instead(
+								namespace as { default: Pill<P> },
+								'default',
+								(args, original) =>
+									createElement(Wrapper, {
+										...args[0],
+										Pill: original,
+									} as P & { Pill: Pill<P> }) as ReturnType<Pill<P>>,
+							),
+						)
+					},
+					{ returnNamespace: true },
+				),
+			)
+		}
+
+		patchDefault('UserProfileCustomStatusBubble', StatusPillWithMenu)
 	},
+	SettingsComponent,
 })
