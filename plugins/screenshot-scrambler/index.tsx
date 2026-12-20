@@ -15,7 +15,7 @@ import {
 	useContext,
 	useSyncExternalStore,
 } from 'react'
-import { closeOptions, HeaderButton, NativeDmHeaderAction, openOptions, stopScramble, toggleScramble } from './overlay'
+import { closeOptions, HeaderButton, NativeDmHeaderAction, openOptions, showButtonDiagnostic, stopScramble, toggleScramble } from './overlay'
 import {
 	getVersion,
 	isActive,
@@ -172,8 +172,11 @@ function containsComponent(node: unknown, pattern: RegExp, depth = 0): boolean {
 	if (Array.isArray(node))
 		return node.some(item => containsComponent(item, pattern, depth))
 	if (!isReactElementLike(node)) return false
-	if (pattern.test(componentName(node.type))) return true
-	return depth < 8 && containsComponent(node.props.children, pattern, depth + 1)
+	const props = node.props ?? {}
+	const icon = props.IconComponent ?? props.icon
+	const iconName = componentName(icon?.type ?? icon)
+	if (pattern.test(componentName(node.type)) || pattern.test(iconName)) return true
+	return depth < 8 && containsComponent(props.children, pattern, depth + 1)
 }
 
 function withDmHeaderButton(node: ReactNode, audit: ButtonAudit): ReactNode {
@@ -216,7 +219,9 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 			if (audited.has(label)) return
 			audited.add(label)
 			logger.log(`[Screenshot Scrambler Button Audit] ${label}: ${JSON.stringify(details)}`)
+			showButtonDiagnostic(label)
 		}
+		showButtonDiagnostic('Screenshot Scrambler diagnostics armed; open each header to check its hook.')
 		if (plugin.startedLate) {
 			plugin.requireReload()
 			return
@@ -320,6 +325,7 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 			getModules(
 				withMemoOf('MessagesRenderer'),
 				module => {
+					audit('DM PrivateChannelButtons module hook attached', { hasDefault: !!(module as any).default })
 					const memo = (module as { default: { type: Render } }).default
 					cleanup(
 						instead(memo, 'type', function (this: unknown, args, original) {
@@ -350,7 +356,11 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 			getModuleWithImportedPath<{ IconButton: Render }>(
 				'design/components/Button/native/IconButton.native.tsx',
 				module => {
-					if (typeof module.IconButton !== 'function') return
+					audit('Server-chat IconButton module hook attached', {})
+					if (typeof module.IconButton !== 'function') {
+						audit('Server-chat IconButton export missing', { exports: Object.keys(module) })
+						return
+					}
 					cleanup(
 						instead(
 							module,
@@ -394,6 +404,7 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 			getModuleWithImportedPath<{ default: Render }>(
 				'modules/main_tabs_v2/native/shared_components/IconActionButton.tsx',
 				module => {
+					audit('Channel-info IconActionButton module hook attached', { hasDefault: typeof module.default === 'function' })
 					cleanup(
 						instead(
 							module,
@@ -442,6 +453,7 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 					const memo = (module as { default: { type: Render } }).default
 					cleanup(
 						instead(memo, 'type', function (this: unknown, args, original) {
+							audit('DM PrivateChannelButtons render reached', {})
 							const result = Reflect.apply(original, this, args) as ReactNode
 							return withDmHeaderButton(result, audit)
 						}),
