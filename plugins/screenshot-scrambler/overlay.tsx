@@ -6,7 +6,7 @@ import {
 import { Design } from '@valenced/discord/design'
 import { getModules } from '@valenced/modules/finders'
 import { lookupGeneratedIconComponent, withGeneratedIconComponent } from '@valenced/utils/discord'
-import { cloneElement, createElement, Fragment, isValidElement, useEffect, useState, useSyncExternalStore } from 'react'
+import { cloneElement, createElement, Fragment, useEffect, useState, useSyncExternalStore } from 'react'
 
 import { ScrollView, useWindowDimensions } from 'react-native'
 import {
@@ -37,6 +37,12 @@ export function toggleScramble() {
 	else startScramble()
 }
 
+function isReactElementLike(value: unknown): value is import('react').ReactElement<Record<string, any>> {
+	return typeof value === 'object' && value !== null &&
+		'$typeof' in value && 'props' in value &&
+		typeof (value as { props?: unknown }).props === 'object'
+}
+
 export function NativeDmHeaderAction({ action }: { action: import('react').ReactNode }) {
 	const current = useSettings()
 	const [EyeSlashIcon, setEyeSlashIcon] = useState<
@@ -51,11 +57,11 @@ export function NativeDmHeaderAction({ action }: { action: import('react').React
 		return cancel
 	}, [])
 
-	if (!isValidElement<Record<string, any>>(action)) return action
+	if (!isReactElementLike(action)) return action
 	if (!current.showButton || !EyeSlashIcon) return action
 	const originalIcon = action.props.children
-	const iconProps = isValidElement<Record<string, any>>(originalIcon) ? originalIcon.props : {}
-	const injected = cloneElement(action, {
+	const iconProps = isReactElementLike(originalIcon) ? originalIcon.props : {}
+	const injected = cloneElement(action as any, {
 		accessibilityRole: 'button',
 		accessibilityLabel: isActive() ? 'Disable Screenshot Scrambler' : 'Enable Screenshot Scrambler',
 		onPress: toggleScramble,
