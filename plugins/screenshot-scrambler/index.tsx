@@ -435,8 +435,8 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 								})
 								return (
 									<Fragment>
-																				{result}
-<HeaderButton
+										{result}
+										<HeaderButton
 											channelInfo
 											nativeAction={original}
 											nativeProps={props}
