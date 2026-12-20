@@ -120,7 +120,11 @@ function withDmHeaderButton(node: ReactNode): ReactNode {
 	if (iconName === 'MagnifyingGlassIcon') {
 		return (
 			<Fragment>
-				<HeaderButton key="screenshot-scrambler-dm-header-button" />
+				<HeaderButton
+					nativeAction={node.type}
+					nativeProps={node.props}
+					key="screenshot-scrambler-dm-header-button"
+				/>
 				{node}
 			</Fragment>
 		)
