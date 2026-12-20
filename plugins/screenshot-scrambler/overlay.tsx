@@ -6,7 +6,7 @@ import {
 import { Design } from '@valenced/discord/design'
 import { getModules } from '@valenced/modules/finders'
 import { lookupGeneratedIconComponent, withGeneratedIconComponent } from '@valenced/utils/discord'
-import { cloneElement, createElement, isValidElement, useEffect, useState, useSyncExternalStore } from 'react'
+import { cloneElement, createElement, Fragment, isValidElement, useEffect, useState, useSyncExternalStore } from 'react'
 
 import { ScrollView, useWindowDimensions } from 'react-native'
 import {
@@ -50,17 +50,18 @@ export function NativeDmHeaderAction({ action }: { action: import('react').React
 		return cancel
 	}, [])
 
-	if (!isValidElement(action)) return action
+	if (!isValidElement<Record<string, any>>(action)) return action
 	if (!EyeSlashIcon) return action
 	const originalIcon = action.props.children
-	const iconProps = isValidElement(originalIcon) ? originalIcon.props : {}
-	return cloneElement(action, {
+	const iconProps = isValidElement<Record<string, any>>(originalIcon) ? originalIcon.props : {}
+	const injected = cloneElement(action, {
 		accessibilityRole: 'button',
 		accessibilityLabel: isActive() ? 'Disable Screenshot Scrambler' : 'Enable Screenshot Scrambler',
 		onPress: toggleScramble,
 		onLongPress: openOptions,
 		delayLongPress: 500,
 	}, createElement(EyeSlashIcon, iconProps))
+	return createElement(Fragment, null, injected, action)
 }
 
 export function closeOptions() {
