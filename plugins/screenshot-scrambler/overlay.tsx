@@ -4,8 +4,12 @@ import {
 	ToastActionCreators,
 } from '@valenced/discord/actions'
 import { Design } from '@valenced/discord/design'
-import { lookupGeneratedIconComponent } from '@valenced/utils/discord'
-import { useSyncExternalStore } from 'react'
+import { getModules } from '@valenced/modules/finders'
+import {
+	lookupGeneratedIconComponent,
+	withGeneratedIconComponent,
+} from '@valenced/utils/discord'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 
 import { ScrollView, useWindowDimensions } from 'react-native'
 import {
@@ -95,6 +99,20 @@ export function HeaderButton(_props: { variant?: 'default' | 'server' } = {}) {
 	useSyncExternalStore(subscribeScramble, getVersion)
 	const active = isActive()
 	const isServerButton = _props.variant === 'server'
+	const [EyeSlashIcon, setEyeSlashIcon] = useState<
+		ReturnType<typeof lookupGeneratedIconComponent>
+	>()
+
+	// Subscribe to the icon module instead of relying on a one-time lookup.
+	// Keep the native asset as a visible fallback until the generated component resolves.
+	useEffect(() => {
+		const cancel = getModules(
+			withGeneratedIconComponent('EyeSlashIcon'),
+			module => setEyeSlashIcon(() => module.EyeSlashIcon),
+			{ max: 1, returnNamespace: true },
+		)
+		return cancel
+	}, [])
 
 	if (!current.showButton) return null
 
@@ -113,14 +131,27 @@ export function HeaderButton(_props: { variant?: 'default' | 'server' } = {}) {
 		)
 	}
 
-	// Resolve the generated icon while rendering, after the plugin APIs are available.
-	const EyeSlashIcon = lookupGeneratedIconComponent('EyeSlashIcon')
+	if (!EyeSlashIcon) {
+		return (
+			<Design.IconButton
+				icon={getAssetIdByName('EyeSlashIcon')}
+				accessibilityRole="button"
+				accessibilityLabel={active ? 'Disable Screenshot Scrambler' : 'Enable Screenshot Scrambler'}
+				onPress={toggleScramble}
+				onLongPress={openOptions}
+				delayLongPress={500}
+				size="sm"
+				variant="secondary-overlay"
+				style={{ opacity: 0.7 }}
+			/>
+		)
+	}
 
 	return (
 		<Design.Button
 			text=""
 			iconPosition="start"
-			renderIcon={() => EyeSlashIcon ? <EyeSlashIcon color="text-subtle" size="sm" /> : null}
+			renderIcon={() => <EyeSlashIcon color="text-subtle" size="sm" />}
 			accessibilityRole="button"
 			accessibilityLabel={active ? 'Disable Screenshot Scrambler' : 'Enable Screenshot Scrambler'}
 			onPress={toggleScramble}
