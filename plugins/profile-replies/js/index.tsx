@@ -14,7 +14,7 @@ import { lookupGeneratedIconComponent } from '@valenced/utils/discord'
 import { cloneElement, createElement, isValidElement } from 'react'
 import { StyleSheet, View } from 'react-native'
 import ReplySheet from './reply-sheet'
-import type { FC, ReactElement } from 'react'
+import type { ReactElement } from 'react'
 import type { StyleProp, ViewStyle } from 'react-native'
 
 const ALERT_KEY = 'k1ngop.profile-replies'
