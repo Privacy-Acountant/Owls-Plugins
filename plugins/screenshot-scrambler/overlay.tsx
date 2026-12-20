@@ -6,6 +6,8 @@ import {
 import { Design } from '@valenced/discord/design'
 import { lookupGeneratedIconComponent } from '@valenced/utils/discord'
 import { useSyncExternalStore } from 'react'
+
+const EyeSlashIcon = lookupGeneratedIconComponent('EyeSlashIcon')
 import { ScrollView, useWindowDimensions } from 'react-native'
 import {
 	getVersion,
@@ -97,12 +99,11 @@ export function HeaderButton(_props: { variant?: 'default' | 'server' } = {}) {
 
 	if (!current.showButton) return null
 
-	// Use the native icon prop so the button renderer draws the icon itself.
-	// The generated React icon component is not reliably rendered by the host.
 	return (
 		<Design.Button
 			text=""
-			icon={getAssetIdByName('EyeSlashIcon')}
+			iconPosition="start"
+			renderIcon={() => EyeSlashIcon ? <EyeSlashIcon color="text-subtle" size="sm" /> : null}
 			accessibilityRole="button"
 			accessibilityLabel={active ? 'Disable Screenshot Scrambler' : 'Enable Screenshot Scrambler'}
 			onPress={toggleScramble}
