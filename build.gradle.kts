@@ -12,6 +12,8 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinAndroidProjectExtension
 
 plugins {
     alias(libs.plugins.android.library) apply false
+    // Align AGP built-in Kotlin with the Kotlin 2.4 metadata used by the Valenced API.
+    alias(libs.plugins.kotlin.jvm) apply false
 }
 
 val compileSdkVer = libs.versions.compileSdk.get()
