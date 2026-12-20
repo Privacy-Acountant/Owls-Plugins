@@ -232,92 +232,16 @@ function ChatRow({ c, i }: { c: ReturnType<typeof palette>; i: number }) {
 	)
 }
 
-/** Messages: appear in sequence, then one in the middle is deleted and the ones above slide down */
-function MessagesPreview({ s, W }: { s: ModuleSettings; W: number }) {
+/** Messages: static settings preview; the live message animations are handled natively. */
+function MessagesPreview({}: { s: ModuleSettings; W: number }) {
 	const c = useMemo(palette, [])
-	const ROWS = 4
-	const ROW_H = 30
-	const GAP = 10
-	const DELETED = 2
-	const rows = useRef([...Array(ROWS)].map(() => new Animated.Value(0))).current
-	const gone = useRef(new Animated.Value(0)).current
-	const shift = useRef(new Animated.Value(0)).current
-	const off = s.effect === 'default' || s.effect === 'none'
-	const exitOff = off && (!s.exit || s.exit === 'same')
-	const effect = effectOf('messages', off ? 'fade' : s.effect)
-	const exit = exitEffectOf('messages', off ? 'fade' : s.effect, s.exit)
-	const stagger = Math.max(s.stagger ?? 30, s.effect === 'wave' ? 45 : 0)
-	useEffect(() => {
-		const set = (v: any, to: number) =>
-			Animated.timing(v, { toValue: to, duration: 0, useNativeDriver: true })
-		const loop = Animated.loop(
-			Animated.sequence([
-				Animated.parallel([
-					...rows.map(v => set(v, 0)),
-					set(gone, 0),
-					set(shift, 0),
-				]),
-				Animated.delay(400),
-				Animated.stagger(
-					stagger,
-					rows.map(v => anim(v, 1, s.duration, s.easing, off)),
-				),
-				Animated.delay(900),
-				Animated.parallel([
-					anim(gone, 1, s.duration, s.easing, exitOff),
-					s.shift === false
-						? set(shift, 1)
-						: Animated.timing(shift, {
-								toValue: 1,
-								duration: s.shiftDuration ?? 200,
-								easing: Easing.inOut(Easing.quad),
-								useNativeDriver: true,
-							}),
-				]),
-				Animated.delay(900),
-			]),
-		)
-		loop.start()
-		return () => loop.stop()
-	}, [
-		s.effect,
-		s.exit,
-		s.duration,
-		s.easing,
-		s.stagger,
-		s.shift,
-		s.shiftDuration,
-		s.direction,
-		s.position,
-	])
-
-	const move = { direction: s.direction, position: s.position }
-	const h = applyMove(effect.hidden, move, W - 28, ROW_H)
-	const hx = applyMove(exit.hidden, move, W - 28, ROW_H)
 	return (
 		<View style={{ ...fill, padding: 14, justifyContent: 'flex-end' }}>
-			{rows.map((v, i) => {
-				const enter = off ? {} : moving(v, undefined, h, h, W, HEIGHT)
-				const down =
-					i < DELETED
-						? { transform: [{ translateY: lerp(shift, 0, ROW_H + GAP) }] }
-						: undefined
-				const leaving =
-					i === DELETED
-						? exitOff
-							? { opacity: lerp(gone, 1, 0) }
-							: moving(Animated.subtract(1, gone), undefined, hx, hx, W, HEIGHT)
-						: undefined
-				return (
-					<Animated.View key={i} style={[{ marginTop: i ? GAP : 0 }, down]}>
-						<Animated.View style={enter}>
-							<Animated.View style={leaving}>
-								<ChatRow c={c} i={i} />
-							</Animated.View>
-						</Animated.View>
-					</Animated.View>
-				)
-			})}
+			{[0, 1, 2, 3].map(i => (
+				<View key={i} style={{ marginTop: i ? 10 : 0 }}>
+					<ChatRow c={c} i={i} />
+				</View>
+			))}
 		</View>
 	)
 }
