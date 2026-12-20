@@ -51,6 +51,8 @@ function isReactElementLike(value: unknown): value is import('react').ReactEleme
 
 export function NativeDmHeaderAction({ action }: { action: import('react').ReactNode }) {
 	const current = useSettings()
+	useSyncExternalStore(subscribeScramble, getVersion)
+	const active = isActive()
 	const [EyeSlashIcon, setEyeSlashIcon] = useState<
 		ReturnType<typeof lookupGeneratedIconComponent>
 	>()
@@ -69,7 +71,8 @@ export function NativeDmHeaderAction({ action }: { action: import('react').React
 	const iconProps = isReactElementLike(originalIcon) ? originalIcon.props : {}
 	const replacement: Record<string, any> = {
 		accessibilityRole: 'button',
-		accessibilityLabel: isActive() ? 'Disable Screenshot Scrambler' : 'Enable Screenshot Scrambler',
+		accessibilityLabel: active ? 'Disable Screenshot Scrambler' : 'Enable Screenshot Scrambler',
+		accessibilityState: { selected: active },
 		onPress: toggleScramble,
 		onLongPress: openOptions,
 		delayLongPress: 500,
@@ -181,17 +184,23 @@ export function HeaderButton(_props: {
 		})
 	}
 
-	// Clean baseline: use the same stock Valenced icon button in DMs and
-	// server chats. No copied search-action props, custom tint, or opacity.
+	// Match the neighbouring button's icon source, variant, and size.
+	const sibling = _props.nativeProps ?? {}
+	const wantsAsset = typeof sibling.icon === 'number'
+	const icon =
+		(wantsAsset ? getAssetIdByName('EyeSlashIcon') : undefined) ?? EyeSlashIcon
+	if (!icon) return null
+
 	return (
 		<Design.IconButton
-			icon={getAssetIdByName('EyeSlashIcon')}
+			icon={icon}
+			variant={active ? 'primary' : (sibling.variant ?? 'tertiary')}
+			size={sibling.size ?? 'sm'}
 			accessibilityRole="button"
 			accessibilityLabel={active ? 'Disable Screenshot Scrambler' : 'Enable Screenshot Scrambler'}
 			onPress={toggleScramble}
 			onLongPress={openOptions}
 			delayLongPress={500}
-			size="sm"
 		/>
 	)
 }
