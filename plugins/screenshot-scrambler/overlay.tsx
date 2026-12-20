@@ -39,7 +39,7 @@ export function toggleScramble() {
 
 function isReactElementLike(value: unknown): value is import('react').ReactElement<Record<string, any>> {
 	return typeof value === 'object' && value !== null &&
-		'$typeof' in value && 'props' in value &&
+		'$$typeof' in value && 'props' in value &&
 		typeof (value as { props?: unknown }).props === 'object'
 }
 
