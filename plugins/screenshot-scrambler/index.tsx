@@ -29,7 +29,7 @@ import {
 } from './scramble'
 import Settings from './settings'
 import { configureStorage, defaults, loadSettings } from './storage'
-import type { ReactNode } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 import { getAssetIdByName } from '@valenced/assets'
 import type { ScramblerSettings } from './storage'
 
@@ -159,7 +159,7 @@ function withRevealOnTap(node: ReactNode): ReactNode {
 // Discord's compiled DM header may contain legacy React elements that
 // React.isValidElement does not recognize. Accept the element shape used by
 // Discord so the traversal can reach the native search PressableOpacity.
-function isReactElementLike(value: unknown): value is React.ReactElement<Props> {
+function isReactElementLike(value: unknown): value is ReactElement<Props> {
 	return typeof value === 'object' && value !== null &&
 		'$typeof' in value && 'props' in value &&
 		typeof (value as { props?: unknown }).props === 'object'
