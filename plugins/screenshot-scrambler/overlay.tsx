@@ -4,8 +4,6 @@ import {
 	ToastActionCreators,
 } from '@valenced/discord/actions'
 import { Design } from '@valenced/discord/design'
-import { Tokens } from '@valenced/discord/common/tokens'
-import { Stores } from '@valenced/discord/flux'
 import { getModules } from '@valenced/modules/finders'
 import {
 	lookupGeneratedIconComponent,
@@ -30,21 +28,6 @@ import {
 import { CATEGORIES, updateSettings, useSettings } from './storage'
 
 const ALERT_KEY = 'dev.benjii.screenshot-scrambler.options'
-
-// Resolve the active theme's real colour value, following Valenced's own plugin pattern.
-function getHeaderIconColor() {
-	try {
-		const tokens: any = (Tokens as any).default
-		const theme = (Stores as any).ThemeStore?.theme ?? 'dark'
-		for (const name of ['TEXT_STRONG', 'HEADER_PRIMARY', 'TEXT_DEFAULT']) {
-			const key = tokens?.colors?.[name]
-			if (!key) continue
-			const color = tokens.internal.resolveSemanticColor(theme, key)
-			if (typeof color === 'string' && color) return color
-		}
-	} catch {}
-	return '#dbdee1'
-}
 
 export function startScramble() {
 	setScrambled(true)
@@ -121,7 +104,6 @@ export function HeaderButton(_props: {
 	nativeAction?: any
 	nativeProps?: Record<string, any>
 } = {}) {
-	const iconColor = getHeaderIconColor()
 	const current = useSettings()
 	useSyncExternalStore(subscribeScramble, getVersion)
 	const active = isActive()
@@ -159,7 +141,21 @@ export function HeaderButton(_props: {
 	}
 
 	if (_props.nativeAction) {
-		if (!EyeSlashIcon) return null
+		if (!EyeSlashIcon) {
+			return (
+				<Design.IconButton
+					icon={getAssetIdByName('EyeSlashIcon')}
+					accessibilityRole="button"
+					accessibilityLabel={active ? 'Disable Screenshot Scrambler' : 'Enable Screenshot Scrambler'}
+					onPress={toggleScramble}
+					onLongPress={openOptions}
+					delayLongPress={500}
+					size="sm"
+					variant="secondary-overlay"
+					style={{ opacity: 0.7 }}
+				/>
+			)
+		}
 		// Reuse Discord's own header action component and its inherited icon tint.
 		// Copying the search action's props preserves the exact native sizing,
 		// hit target, and theme-aware icon rendering.
@@ -202,7 +198,7 @@ export function HeaderButton(_props: {
 		<Design.Button
 			text=""
 			iconPosition="start"
-			renderIcon={() => <EyeSlashIcon color={iconColor} size="sm" />}
+			renderIcon={() => <EyeSlashIcon size="sm" />}
 			accessibilityRole="button"
 			accessibilityLabel={active ? 'Disable Screenshot Scrambler' : 'Enable Screenshot Scrambler'}
 			onPress={toggleScramble}
