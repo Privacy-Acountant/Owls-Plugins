@@ -3,7 +3,7 @@ import {
 	ToastActionCreators,
 } from '@valenced/discord/actions'
 import { Design } from '@valenced/discord/design'
-import { useEffect, useMemo, useState } from 'react'
+import { Component, useEffect, useMemo, useState } from 'react'
 import { LayoutAnimation, Pressable, ScrollView, View } from 'react-native'
 import {
 	AMOUNT_RANGE,
@@ -501,6 +501,22 @@ function EasingEditor({
 	)
 }
 
+/** Keeps a broken preview from crashing the entire expanded settings category. */
+class PreviewErrorBoundary extends Component<{ children: any }, { failed: boolean }> {
+	state = { failed: false }
+
+	static getDerivedStateFromError() {
+		return { failed: true }
+	}
+
+	render() {
+		if (this.state.failed) {
+			return <View style={{ height: 170, borderRadius: 12, backgroundColor: '#00000008' }} />
+		}
+		return this.props.children
+	}
+}
+
 // ── Module cards ────────────────────────────────────────────────────
 
 /** Why message animations (native) aren't working */
@@ -596,7 +612,9 @@ function ModuleCard({
 							{nativeNotice()}
 						</Text>
 					)}
-					<Preview module={id} settings={value} />
+					<PreviewErrorBoundary>
+						<Preview module={id} settings={value} />
+					</PreviewErrorBoundary>
 					<Field label="Effect">
 						<Chips
 							items={EFFECTS[id]}
