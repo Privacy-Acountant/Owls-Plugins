@@ -1,0 +1,14 @@
+{
+	"format": 1,
+	"id": "k1ngop.profile-replies",
+	"name": "Profile Replies",
+	"description": "Reply to a friend's custom status from their profile using a dedicated button.",
+	"icon": "ic_swipe_reply_24px",
+	"author": "k1ng_op <641266820187160576> (https://github.com/k1ng0p \"GitHub\")",
+	"version": "1.1.7",
+	"dependencies": {
+		"valenced.api": { "version": ">=1 <2" },
+		"discord": { "version": "*" }
+	},
+	"dist": { "script": "index.js" }
+}
