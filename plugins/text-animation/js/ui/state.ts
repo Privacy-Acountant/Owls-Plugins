@@ -1,5 +1,5 @@
 import { DEFAULTS, type NativeState, type TextAnimationStorage, callNative } from '../native'
-import { reportError } from '../../../../shared/report'
+import { reportError } from '../report'
 
 /** Set once in start(); the settings page reads it from here. */
 let storage: ValencedJsonStorageApi<TextAnimationStorage> | undefined
