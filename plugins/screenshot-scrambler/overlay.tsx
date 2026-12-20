@@ -5,16 +5,7 @@ import {
 } from '@valenced/discord/actions'
 import { Design } from '@valenced/discord/design'
 import { getModules } from '@valenced/modules/finders'
-import {
-	lookupGeneratedIconComponent,
-	withGeneratedIconComponent,
-} from '@valenced/utils/discord'
-import {
-	createElement,
-	useEffect,
-	useState,
-	useSyncExternalStore,
-} from 'react'
+import { useSyncExternalStore } from 'react'
 
 import { ScrollView, useWindowDimensions } from 'react-native'
 import {
