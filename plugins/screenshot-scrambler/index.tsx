@@ -29,13 +29,17 @@ import {
 } from './scramble'
 import Settings from './settings'
 import { configureStorage, defaults, loadSettings } from './storage'
-import type { ReactNode } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 import { getAssetIdByName } from '@valenced/assets'
 import type { ScramblerSettings } from './storage'
 
 type Props = Record<string, any>
 type Render = (props: Props, ...rest: unknown[]) => ReactNode
 type ButtonAudit = (label: string, details: unknown) => void
+
+// Captured from Discord's own channel-header action module and reused in server chat.
+let NativeIconActionButton: Render | undefined
+let NativeIconActionButtonProps: Props | undefined
 
 // Log component structure and styling-relevant props without recording channel,
 // server, user, or message identifiers.
@@ -153,30 +157,37 @@ function withRevealOnTap(node: ReactNode): ReactNode {
 }
 
 
-// The individual DM header uses a dedicated component rather than IconActionButton.
-// Insert the toggle immediately before its search action (after call/video actions).
-function withDmHeaderButton(node: ReactNode, audit: ButtonAudit, siblings?: ReactNode[]): ReactNode {
-	if (!isValidElement<Props>(node)) return node
+// Discord's compiled DM header may contain legacy React elements that
+// React.isValidElement does not recognize. Accept the element shape used by
+// Discord so the traversal can reach the native search PressableOpacity.
+function isReactElementLike(value: unknown): value is ReactElement<Props> {
+	return typeof value === 'object' && value !== null &&
+		'$$typeof' in value && 'props' in value &&
+		typeof (value as { props?: unknown }).props === 'object'
+}
+
+// Insert the toggle immediately before the native search action.
+function withDmHeaderButton(node: ReactNode, audit: ButtonAudit): ReactNode {
+	if (!isReactElementLike(node)) return node
 	const child = node.props.children
-	const iconType = isValidElement(child) ? child.type : null
-	const iconName =
-		typeof iconType === 'function'
-			? (iconType as { displayName?: string; name?: string }).displayName ||
-			  (iconType as { name?: string }).name
-			: (iconType as { displayName?: string } | null)?.displayName
-	if (iconName === 'MagnifyingGlassIcon') {
+	const iconName = isReactElementLike(child) ? componentName(child.type) : ''
+	if (/MagnifyingGlassIcon/i.test(iconName)) {
 		audit('DM header search action and neighboring structure', {
 			action: nodeSummary(node),
 			icon: nodeSummary(child),
-			siblings: siblings?.map(item => nodeSummary(item)),
 		})
 		return <NativeDmHeaderAction key="screenshot-scrambler-dm-header-button" action={node} />
 	}
-	return cloneElement(
-		node,
-		undefined,
-		Children.map(node.props.children, child => withDmHeaderButton(child, audit, Children.toArray(node.props.children))),
-	)
+	const children = node.props.children
+	if (Array.isArray(children)) {
+		const next = children.map(item => withDmHeaderButton(item, audit))
+		return cloneElement(node, undefined, ...next)
+	}
+	if (children != null) {
+		const next = withDmHeaderButton(children, audit)
+		return next === children ? node : cloneElement(node, undefined, next)
+	}
+	return node
 }
 
 export default plugin<{ jsonStorage: ScramblerSettings }>({
@@ -343,14 +354,18 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 									props: nodeSummary({ type: 'IconButton props', props }),
 									result: nodeSummary(result),
 								})
-								const injected = createElement(original as any, {
-									...props,
-									icon: getAssetIdByName('EyeSlashIcon'),
-									accessibilityRole: 'button',
-									accessibilityLabel: isActive() ? 'Disable Screenshot Scrambler' : 'Enable Screenshot Scrambler',
-									onPress: toggleScramble,
-									onLongPress: openOptions,
-									delayLongPress: 500,
+								if (!NativeIconActionButton || !NativeIconActionButtonProps) {
+									audit('Server-chat native IconActionButton unavailable', {
+										fallback: 'Original Invite action only; waiting for native component module',
+									})
+									return result
+								}
+								// Reuse the exact native IconActionButton component used by
+								// the working channel-info placement.
+								const injected = createElement(HeaderButton, {
+									channelInfo: true,
+									nativeAction: NativeIconActionButton,
+									nativeProps: NativeIconActionButtonProps,
 									key: 'screenshot-scrambler-server-header-button',
 								})
 								return (
@@ -373,6 +388,7 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 			getModuleWithImportedPath<{ default: Render }>(
 				'modules/main_tabs_v2/native/shared_components/IconActionButton.tsx',
 				module => {
+					NativeIconActionButton = module.default
 					cleanup(
 						instead(
 							module,
@@ -397,6 +413,7 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 									/(Invite|AddFriend|PersonAdd|UserPlus|Friends)/i.test(name) ||
 									/Invite Friends/i.test(label)
 								if (!isSearch && !isInvite) return result
+								if (isSearch) NativeIconActionButtonProps = props
 								audit(`Channel-info IconActionButton ${isSearch ? 'search' : 'invite'} action`, {
 									props: nodeSummary({ type: 'IconActionButton props', props }),
 									result: nodeSummary(result),
