@@ -97,30 +97,12 @@ export function HeaderButton(_props: { variant?: 'default' | 'server' } = {}) {
 
 	if (!current.showButton) return null
 
-	// Resolve the generated icon at render time. It may not be registered when
-	// this plugin module is first evaluated, so keep the native fallback.
-	const EyeSlashIcon = lookupGeneratedIconComponent('EyeSlashIcon')
-
-	if (!EyeSlashIcon) {
-		return (
-			<Design.IconButton
-				icon={getAssetIdByName('EyeSlashIcon')}
-				accessibilityRole="button"
-				accessibilityLabel={active ? 'Disable Screenshot Scrambler' : 'Enable Screenshot Scrambler'}
-				onPress={toggleScramble}
-				onLongPress={openOptions}
-				delayLongPress={500}
-				size="sm"
-				variant={isServerButton ? 'secondary' : 'secondary-overlay'}
-				style={isServerButton ? undefined : { opacity: 0.7 }}
-			/>
-		)
-	}
-
+	// Use the native icon prop so the button renderer draws the icon itself.
+	// The generated React icon component is not reliably rendered by the host.
 	return (
 		<Design.Button
 			text=""
-			renderIcon={() => <EyeSlashIcon color="text-subtle" size="sm" />}
+			icon={getAssetIdByName('EyeSlashIcon')}
 			accessibilityRole="button"
 			accessibilityLabel={active ? 'Disable Screenshot Scrambler' : 'Enable Screenshot Scrambler'}
 			onPress={toggleScramble}
