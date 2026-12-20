@@ -1,6 +1,5 @@
 [versions]
 agp = "9.1.1"
-kotlin = "2.4.20"
 
 coroutines = "1.11.0"
 xposed = "82"
@@ -18,4 +17,3 @@ valenced-api = { module = "app.valenced:api", version.ref = "valencedApi" }
 
 [plugins]
 android-library = { id = "com.android.library", version.ref = "agp" }
-kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
