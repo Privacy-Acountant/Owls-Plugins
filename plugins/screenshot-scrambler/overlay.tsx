@@ -11,7 +11,7 @@ import {
 	lookupGeneratedIconComponent,
 	withGeneratedIconComponent,
 } from '@valenced/utils/discord'
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { createElement, useEffect, useState, useSyncExternalStore } from 'react'
 
 import { ScrollView, useWindowDimensions } from 'react-native'
 import {
@@ -111,7 +111,11 @@ export function openOptions() {
 	AlertActionCreators.openAlert(ALERT_KEY, <OptionsAlert />)
 }
 
-export function HeaderButton(_props: { variant?: 'default' | 'server' } = {}) {
+export function HeaderButton(_props: {
+	variant?: 'default' | 'server'
+	nativeAction?: any
+	nativeProps?: Record<string, any>
+} = {}) {
 	const iconColor = getHeaderIconColor()
 	const current = useSettings()
 	useSyncExternalStore(subscribeScramble, getVersion)
@@ -163,6 +167,25 @@ export function HeaderButton(_props: { variant?: 'default' | 'server' } = {}) {
 				style={{ opacity: 0.7 }}
 			/>
 		)
+	}
+
+	if (_props.nativeAction) {
+		// Reuse Discord's own header action component and its inherited icon tint.
+		// Copying the search action's props preserves the exact native sizing,
+		// hit target, and theme-aware icon rendering.
+		return createElement(_props.nativeAction, {
+			..._props.nativeProps,
+			IconComponent: EyeSlashIcon,
+			accessibilityRole: 'button',
+			accessibilityLabel: active ? 'Disable Screenshot Scrambler' : 'Enable Screenshot Scrambler',
+			label: 'Screenshot Scrambler',
+			tooltip: 'Screenshot Scrambler',
+			title: 'Screenshot Scrambler',
+			onPress: toggleScramble,
+			onLongPress: openOptions,
+			delayLongPress: 500,
+			key: 'screenshot-scrambler-native-header-action',
+		})
 	}
 
 	return (
