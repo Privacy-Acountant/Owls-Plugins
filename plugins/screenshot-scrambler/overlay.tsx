@@ -4,10 +4,8 @@ import {
 	ToastActionCreators,
 } from '@valenced/discord/actions'
 import { Design } from '@valenced/discord/design'
-import { lookupGeneratedIconComponent } from '@valenced/utils/discord'
 import { useSyncExternalStore } from 'react'
 
-const EyeSlashIcon = lookupGeneratedIconComponent('EyeSlashIcon')
 import { ScrollView, useWindowDimensions } from 'react-native'
 import {
 	getVersion,
@@ -100,10 +98,8 @@ export function HeaderButton(_props: { variant?: 'default' | 'server' } = {}) {
 	if (!current.showButton) return null
 
 	return (
-		<Design.Button
-			text=""
-			iconPosition="start"
-			renderIcon={() => EyeSlashIcon ? <EyeSlashIcon color="text-subtle" size="sm" /> : null}
+		<Design.IconButton
+			icon={getAssetIdByName('EyeSlashIcon')}
 			accessibilityRole="button"
 			accessibilityLabel={active ? 'Disable Screenshot Scrambler' : 'Enable Screenshot Scrambler'}
 			onPress={toggleScramble}
