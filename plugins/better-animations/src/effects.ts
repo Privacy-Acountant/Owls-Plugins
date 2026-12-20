@@ -467,8 +467,17 @@ export const EFFECTS: Record<ModuleKey, Effect[]> = {
 	notice: NOTICE_EFFECTS,
 }
 
+// Resolve effects through prebuilt per-module indexes. These tables are built once at module
+// initialization, avoiding repeated linear scans in render and animation-config paths.
+const EFFECT_LOOKUP: Record<ModuleKey, Map<string, Effect>> = Object.fromEntries(
+	(Object.keys(EFFECTS) as ModuleKey[]).map(module => [
+		module,
+		new Map(EFFECTS[module].map(effect => [effect.id, effect])),
+	]),
+) as Record<ModuleKey, Map<string, Effect>>
+
 export const effectOf = (module: ModuleKey, id: string): Effect =>
-	EFFECTS[module].find(e => e.id === id) ?? EFFECTS[module][0]
+	EFFECT_LOOKUP[module].get(id) ?? EFFECTS[module][0]
 
 /** What can be chosen as an exit effect: "same" + effects other than default/none */
 export function exitChoices(module: ModuleKey): Effect[] {
