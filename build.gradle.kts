@@ -7,6 +7,7 @@ import java.nio.file.Files
 import java.util.concurrent.Callable
 import javax.inject.Inject
 import org.gradle.process.ExecOperations
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinAndroidProjectExtension
 
 plugins {
@@ -16,6 +17,7 @@ plugins {
 val compileSdkVer = libs.versions.compileSdk.get()
 val minSdkVer = libs.versions.minSdk.get()
 val javaVer = libs.versions.javaVersion.get()
+val jvmTargetVer = libs.versions.jvmTarget.get()
 val valencedApiDep = libs.valenced.api.get().toString()
 val xposedApiDep = libs.xposed.api.get().toString()
 val coroutinesDep = libs.kotlinx.coroutines.android.get().toString()
@@ -166,8 +168,8 @@ configure(subprojects.filter { project -> pluginRoots.any { project.path.startsW
         compileSdk = compileSdkVer.toInt()
         defaultConfig { minSdk = minSdkVer.toInt() }
         compileOptions {
-            sourceCompatibility = JavaVersion.toVersion(javaVer)
-            targetCompatibility = JavaVersion.toVersion(javaVer)
+            sourceCompatibility = JavaVersion.toVersion(jvmTargetVer)
+            targetCompatibility = JavaVersion.toVersion(jvmTargetVer)
         }
         sourceSets {
             named("main") { kotlin.directories += "src/main/kotlin" }
@@ -176,6 +178,7 @@ configure(subprojects.filter { project -> pluginRoots.any { project.path.startsW
 
     extensions.configure<KotlinAndroidProjectExtension> {
         jvmToolchain(javaVer.toInt())
+        compilerOptions { jvmTarget.set(JvmTarget.fromTarget(jvmTargetVer)) }
     }
 
     // AGP's lint tasks require the module's build.gradle as an input, which these script-less modules don't have.
