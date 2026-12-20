@@ -1,4 +1,4 @@
-import { Credit } from '../../../../shared/ui/credit'
+import { Credit } from './credit'
 import { FieldRow } from './fieldGroup'
 import { callNative } from '../native'
 import { rowIcon } from './icon'
@@ -56,28 +56,28 @@ export default function Settings({ api }: { api: PluginApi<{ jsonStorage: TextAn
 									subLabel="Rises into place from a little below."
 									icon={rowIcon('ArrowLargeUpIcon', 'ArrowUpIcon')}
 									value={s.slide}
-									onValueChange={(slide: boolean) => update({ slide })}
+									onValueChange={(slide: boolean) => change({ slide })}
 								/>
 								<TableSwitchRow
 									label="Unblur"
 									subLabel="Starts blurry and comes into focus."
 									icon={rowIcon('EyeIcon')}
 									value={s.blur}
-									onValueChange={(blur: boolean) => update({ blur })}
+									onValueChange={(blur: boolean) => change({ blur })}
 								/>
 								<TableSwitchRow
 									label="Pop"
 									subLabel="Grows in with a little bounce."
 									icon={rowIcon('MagicWandIcon')}
 									value={s.pop}
-									onValueChange={(pop: boolean) => update({ pop })}
+									onValueChange={(pop: boolean) => change({ pop })}
 								/>
 								<TableSwitchRow
 									label="Tilt"
 									subLabel="Swings upright as it lands."
 									icon={rowIcon('RefreshIcon', 'RetryIcon')}
 									value={s.tilt}
-									onValueChange={(tilt: boolean) => update({ tilt })}
+									onValueChange={(tilt: boolean) => change({ tilt })}
 								/>
 							</>
 						) : null}
@@ -91,10 +91,13 @@ export default function Settings({ api }: { api: PluginApi<{ jsonStorage: TextAn
 									step={20}
 									value={s.duration}
 									minimumValue={120}
+
 									minValue={120}
 									maximumValue={900}
+
 									maxValue={900}
-									onValueChange={(v: number) => update({ duration: Math.round(v / 20) * 20 })}
+									onValueChange={(v: number) => change({ duration: Math.round(v / 20) * 20 })}
+									onChange={(v: number) => change({ duration: Math.round(v / 20) * 20 })}
 								/>
 							</FieldRow>
 							{s.slide ? (
@@ -103,11 +106,13 @@ export default function Settings({ api }: { api: PluginApi<{ jsonStorage: TextAn
 										step={1}
 										value={s.slideDp}
 										minimumValue={2}
-									minimumValue={2}
-									minValue={2}
+
+										minValue={2}
 										maximumValue={30}
-									maxValue={30}
-										onValueChange={(v: number) => update({ slideDp: Math.round(v) })}
+
+										maxValue={30}
+										onValueChange={(v: number) => change({ slideDp: Math.round(v) })}
+									onChange={(v: number) => change({ slideDp: Math.round(v) })}
 									/>
 								</FieldRow>
 							) : null}
@@ -117,10 +122,13 @@ export default function Settings({ api }: { api: PluginApi<{ jsonStorage: TextAn
 										step={5}
 										value={s.popAmount}
 										minimumValue={25}
-									minValue={25}
+
+										minValue={25}
 										maximumValue={200}
-									maxValue={200}
-										onValueChange={(v: number) => update({ popAmount: Math.round(v / 5) * 5 })}
+
+										maxValue={200}
+										onValueChange={(v: number) => change({ popAmount: Math.round(v / 5) * 5 })}
+									onChange={(v: number) => change({ popAmount: Math.round(v / 5) * 5 })}
 									/>
 								</FieldRow>
 							) : null}
@@ -130,8 +138,13 @@ export default function Settings({ api }: { api: PluginApi<{ jsonStorage: TextAn
 										step={5}
 										value={s.tiltAmount}
 										minimumValue={25}
+
+										minValue={25}
 										maximumValue={200}
-										onValueChange={(v: number) => update({ tiltAmount: Math.round(v / 5) * 5 })}
+
+										maxValue={200}
+										onValueChange={(v: number) => change({ tiltAmount: Math.round(v / 5) * 5 })}
+									onChange={(v: number) => change({ tiltAmount: Math.round(v / 5) * 5 })}
 									/>
 								</FieldRow>
 							) : null}
@@ -143,7 +156,7 @@ export default function Settings({ api }: { api: PluginApi<{ jsonStorage: TextAn
 						title="Deleting"
 						hasIcons
 						defaultValue={s.deleteFx}
-						onChange={(deleteFx: 'off' | 'drop' | 'dust') => update({ deleteFx })}
+						onChange={(deleteFx: 'off' | 'drop' | 'dust') => change({ deleteFx })}
 					>
 						<TableRadioRow label="Letters fall away" icon={rowIcon('ArrowLargeDownIcon', 'ArrowDownIcon')} value="drop" />
 						<TableRadioRow label="Turn to dust" icon={rowIcon('MagicWandIcon')} value="dust" />
@@ -161,7 +174,7 @@ export default function Settings({ api }: { api: PluginApi<{ jsonStorage: TextAn
 							icon={rowIcon('PencilIcon')}
 							value={s.cursor && cursorWorks}
 							disabled={!cursorWorks}
-							onValueChange={(cursor: boolean) => update({ cursor })}
+							onValueChange={(cursor: boolean) => change({ cursor })}
 						/>
 						{s.cursor && cursorWorks ? (
 							<>
@@ -170,17 +183,20 @@ export default function Settings({ api }: { api: PluginApi<{ jsonStorage: TextAn
 									subLabel="Stretches out behind itself as it moves."
 									icon={rowIcon('WaveIcon', 'MagicWandIcon')}
 									value={s.cursorTrail}
-									onValueChange={(cursorTrail: boolean) => update({ cursorTrail })}
+									onValueChange={(cursorTrail: boolean) => change({ cursorTrail })}
 								/>
 								<FieldRow label={`Cursor speed — ${s.cursorSpeed}`} description="Higher catches up faster.">
 									<Slider
 										step={1}
 										value={s.cursorSpeed}
 										minimumValue={6}
-									minValue={6}
+
+										minValue={6}
 										maximumValue={40}
-									maxValue={40}
-										onValueChange={(v: number) => update({ cursorSpeed: Math.round(v) })}
+
+										maxValue={40}
+										onValueChange={(v: number) => change({ cursorSpeed: Math.round(v) })}
+									onChange={(v: number) => change({ cursorSpeed: Math.round(v) })}
 									/>
 								</FieldRow>
 							</>
@@ -193,7 +209,7 @@ export default function Settings({ api }: { api: PluginApi<{ jsonStorage: TextAn
 							subLabel="Search, profile and settings boxes too, not just the message box. Password fields never animate."
 							icon={rowIcon('GlobeEarthIcon', 'SearchIcon')}
 							value={s.everywhere}
-							onValueChange={(everywhere: boolean) => update({ everywhere })}
+							onValueChange={(everywhere: boolean) => change({ everywhere })}
 						/>
 					</TableRowGroup>
 					<Credit />
