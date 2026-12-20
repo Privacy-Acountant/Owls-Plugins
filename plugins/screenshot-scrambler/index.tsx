@@ -387,6 +387,7 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 								// Do not borrow channel-info props or its native component.
 								const injected = createElement(HeaderButton, {
 									variant: 'server',
+									nativeAction: original,
 									nativeProps: props,
 									key: 'screenshot-scrambler-server-header-button',
 								})
