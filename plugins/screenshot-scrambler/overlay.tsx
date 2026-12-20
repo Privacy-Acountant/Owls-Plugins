@@ -6,7 +6,7 @@ import {
 import { Design } from '@valenced/discord/design'
 import { getModules } from '@valenced/modules/finders'
 import { lookupGeneratedIconComponent, withGeneratedIconComponent } from '@valenced/utils/discord'
-import { createElement, useEffect, useState, useSyncExternalStore } from 'react'
+import { cloneElement, createElement, isValidElement, useEffect, useState, useSyncExternalStore } from 'react'
 
 import { ScrollView, useWindowDimensions } from 'react-native'
 import {
@@ -32,9 +32,35 @@ export function stopScramble() {
 	setScrambled(false)
 }
 
-function toggleScramble() {
+export function toggleScramble() {
 	if (isActive()) stopScramble()
 	else startScramble()
+}
+
+export function NativeDmHeaderAction({ action }: { action: import('react').ReactNode }) {
+	const [EyeSlashIcon, setEyeSlashIcon] = useState<
+		ReturnType<typeof lookupGeneratedIconComponent>
+	>()
+	useEffect(() => {
+		const cancel = getModules(
+			withGeneratedIconComponent('EyeSlashIcon'),
+			module => setEyeSlashIcon(() => module.EyeSlashIcon),
+			{ max: 1, returnNamespace: true },
+		)
+		return cancel
+	}, [])
+
+	if (!isValidElement(action)) return action
+	if (!EyeSlashIcon) return action
+	const originalIcon = action.props.children
+	const iconProps = isValidElement(originalIcon) ? originalIcon.props : {}
+	return cloneElement(action, {
+		accessibilityRole: 'button',
+		accessibilityLabel: isActive() ? 'Disable Screenshot Scrambler' : 'Enable Screenshot Scrambler',
+		onPress: toggleScramble,
+		onLongPress: openOptions,
+		delayLongPress: 500,
+	}, createElement(EyeSlashIcon, iconProps))
 }
 
 export function closeOptions() {
