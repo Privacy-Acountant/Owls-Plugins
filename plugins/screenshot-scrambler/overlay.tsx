@@ -161,6 +161,9 @@ export function HeaderButton(_props: {
 		// hit target, and theme-aware icon rendering.
 		return createElement(_props.nativeAction, {
 			..._props.nativeProps,
+			// The DM action renders its icon through children; replace the copied
+			// search-icon child as well as the optional IconComponent prop.
+			children: createElement(EyeSlashIcon, { size: 'sm' }),
 			IconComponent: EyeSlashIcon,
 			accessibilityRole: 'button',
 			accessibilityLabel: active
