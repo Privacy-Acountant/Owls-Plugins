@@ -18,3 +18,4 @@ valenced-api = { module = "app.valenced:api", version.ref = "valencedApi" }
 
 [plugins]
 android-library = { id = "com.android.library", version.ref = "agp" }
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version = "2.4.20" }
