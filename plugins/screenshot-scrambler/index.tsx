@@ -5,7 +5,6 @@ import {
 	withName,
 } from '@valenced/modules/finders/filters'
 import { after, instead } from '@valenced/patcher'
-import { Logger } from '@valenced/discord/common'
 import { beforeJSX } from '@valenced/react/jsx-runtime'
 import {
 	Children,
@@ -190,12 +189,11 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 		plugin.requireReload()
 	},
 	start({ cleanup, jsonStorage, plugin }) {
-		const auditLogger = new Logger('Screenshot Scrambler Button Audit')
 		const audited = new Set<string>()
 		const audit: ButtonAudit = (label, details) => {
 			if (audited.has(label)) return
 			audited.add(label)
-			auditLogger.log(label, details)
+			console.info(`[Screenshot Scrambler Button Audit] ${label}`, details)
 		}
 		if (plugin.startedLate) {
 			plugin.requireReload()
