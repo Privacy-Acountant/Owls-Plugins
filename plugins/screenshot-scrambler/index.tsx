@@ -184,12 +184,12 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 	stop({ plugin }) {
 		plugin.requireReload()
 	},
-	start({ cleanup, jsonStorage, plugin }) {
+	start({ cleanup, jsonStorage, plugin, logger }) {
 		const audited = new Set<string>()
 		const audit: ButtonAudit = (label, details) => {
 			if (audited.has(label)) return
 			audited.add(label)
-			console.info(`[Screenshot Scrambler Button Audit] ${label}`, details)
+			logger.log(`[Screenshot Scrambler Button Audit] ${label}: ${JSON.stringify(details)}`)
 		}
 		if (plugin.startedLate) {
 			plugin.requireReload()
@@ -342,8 +342,8 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 									props: nodeSummary({ type: 'IconButton props', props }),
 									result: nodeSummary(result),
 								})
-								if (!isValidElement<Props>(result)) return result
-								return cloneElement(result, {
+								const injected = Reflect.apply(original, this, [{
+									...props,
 									icon: getAssetIdByName('EyeSlashIcon'),
 									accessibilityRole: 'button',
 									accessibilityLabel: isActive() ? 'Disable Screenshot Scrambler' : 'Enable Screenshot Scrambler',
@@ -351,7 +351,13 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 									onLongPress: openOptions,
 									delayLongPress: 500,
 									key: 'screenshot-scrambler-server-header-button',
-								})
+								}, ...rest])
+								return (
+									<Fragment>
+										{injected}
+										{result}
+									</Fragment>
+								)
 							},
 						),
 					)
