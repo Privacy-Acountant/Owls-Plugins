@@ -14,7 +14,7 @@ import {
 	useContext,
 	useSyncExternalStore,
 } from 'react'
-import { closeOptions, HeaderButton, stopScramble } from './overlay'
+import { closeOptions, HeaderButton, NativeDmHeaderAction, openOptions, stopScramble, toggleScramble } from './overlay'
 import {
 	getVersion,
 	isActive,
@@ -29,6 +29,7 @@ import {
 import Settings from './settings'
 import { configureStorage, defaults, loadSettings } from './storage'
 import type { ReactNode } from 'react'
+import { getAssetIdByName } from '@valenced/assets'
 import type { ScramblerSettings } from './storage'
 
 type Props = Record<string, any>
@@ -168,12 +169,7 @@ function withDmHeaderButton(node: ReactNode, audit: ButtonAudit, siblings?: Reac
 			icon: nodeSummary(child),
 			siblings: siblings?.map(item => nodeSummary(item)),
 		})
-		return (
-			<Fragment>
-				<HeaderButton key="screenshot-scrambler-dm-header-button" />
-				{node}
-			</Fragment>
-		)
+		return <NativeDmHeaderAction key="screenshot-scrambler-dm-header-button" action={node} />
 	}
 	return cloneElement(
 		node,
@@ -188,12 +184,12 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 	stop({ plugin }) {
 		plugin.requireReload()
 	},
-	start({ cleanup, jsonStorage, plugin }) {
+	start({ cleanup, jsonStorage, plugin, logger }) {
 		const audited = new Set<string>()
 		const audit: ButtonAudit = (label, details) => {
 			if (audited.has(label)) return
 			audited.add(label)
-			console.info(`[Screenshot Scrambler Button Audit] ${label}`, details)
+			logger.log(`[Screenshot Scrambler Button Audit] ${label}: ${JSON.stringify(details)}`)
 		}
 		if (plugin.startedLate) {
 			plugin.requireReload()
@@ -346,9 +342,19 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 									props: nodeSummary({ type: 'IconButton props', props }),
 									result: nodeSummary(result),
 								})
+								const injected = createElement(original as any, {
+									...props,
+									icon: getAssetIdByName('EyeSlashIcon'),
+									accessibilityRole: 'button',
+									accessibilityLabel: isActive() ? 'Disable Screenshot Scrambler' : 'Enable Screenshot Scrambler',
+									onPress: toggleScramble,
+									onLongPress: openOptions,
+									delayLongPress: 500,
+									key: 'screenshot-scrambler-server-header-button',
+								})
 								return (
 									<Fragment>
-										<HeaderButton variant="server" key="screenshot-scrambler-server-header-button" />
+										{injected}
 										{result}
 									</Fragment>
 								)
