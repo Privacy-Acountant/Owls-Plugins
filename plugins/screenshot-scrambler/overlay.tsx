@@ -4,7 +4,9 @@ import {
 	ToastActionCreators,
 } from '@valenced/discord/actions'
 import { Design } from '@valenced/discord/design'
-import { useSyncExternalStore } from 'react'
+import { getModules } from '@valenced/modules/finders'
+import { lookupGeneratedIconComponent, withGeneratedIconComponent } from '@valenced/utils/discord'
+import { createElement, useEffect, useState, useSyncExternalStore } from 'react'
 
 import { ScrollView, useWindowDimensions } from 'react-native'
 import {
@@ -91,14 +93,46 @@ export function openOptions() {
 
 export function HeaderButton(_props: {
 	variant?: 'default' | 'server'
+	channelInfo?: boolean
 	nativeAction?: any
 	nativeProps?: Record<string, any>
 } = {}) {
 	const current = useSettings()
 	useSyncExternalStore(subscribeScramble, getVersion)
 	const active = isActive()
+	const [EyeSlashIcon, setEyeSlashIcon] = useState<
+		ReturnType<typeof lookupGeneratedIconComponent>
+	>()
+
+	useEffect(() => {
+		const cancel = getModules(
+			withGeneratedIconComponent('EyeSlashIcon'),
+			module => setEyeSlashIcon(() => module.EyeSlashIcon),
+			{ max: 1, returnNamespace: true },
+		)
+		return cancel
+	}, [])
 
 	if (!current.showButton) return null
+
+	// The channel-info row uses Discord's own IconActionButton implementation.
+	// Keep its native layout, sizing, and theme tint; DM and server-chat buttons
+	// continue using the clean shared baseline below.
+	if (_props.channelInfo && _props.nativeAction && EyeSlashIcon) {
+		return createElement(_props.nativeAction, {
+			..._props.nativeProps,
+			IconComponent: EyeSlashIcon,
+			accessibilityRole: 'button',
+			accessibilityLabel: active ? 'Disable Screenshot Scrambler' : 'Enable Screenshot Scrambler',
+			label: 'Screenshot Scrambler',
+			tooltip: 'Screenshot Scrambler',
+			title: 'Screenshot Scrambler',
+			onPress: toggleScramble,
+			onLongPress: openOptions,
+			delayLongPress: 500,
+			key: 'screenshot-scrambler-channel-info-action',
+		})
+	}
 
 	// Clean baseline: use the same stock Valenced icon button in DMs and
 	// server chats. No copied search-action props, custom tint, or opacity.
