@@ -5,7 +5,7 @@
 	"description": "Animations everywhere, or none at all.",
 	"author": "Yumistra (https://github.com/Yumistra \"GitHub\")",
 	"icon": "MagicWandIcon",
-	"version": "1.0.34",
+	"version": "1.0.35",
 	"dependencies": {
 		"valenced.api": {
 			"version": ">=1 <2"
