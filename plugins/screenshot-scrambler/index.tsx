@@ -33,6 +33,51 @@ import type { ScramblerSettings } from './storage'
 
 type Props = Record<string, any>
 type Render = (props: Props, ...rest: unknown[]) => ReactNode
+type ButtonAudit = (label: string, details: unknown) => void
+
+// Log component structure and styling-relevant props without recording channel,
+// server, user, or message identifiers.
+function componentName(type: any): string {
+	if (typeof type === 'string') return type
+	return type?.displayName || type?.name || type?.render?.displayName || type?.render?.name || 'unknown'
+}
+
+function styleSummary(style: any): unknown {
+	const allowed = new Set([
+		'color', 'tintColor', 'backgroundColor', 'opacity', 'width', 'height',
+		'borderRadius', 'padding', 'paddingHorizontal', 'paddingVertical',
+		'margin', 'marginHorizontal', 'marginVertical',
+	])
+	const entries = (Array.isArray(style) ? style : [style])
+		.filter(value => value && typeof value === 'object')
+		.map(value => Object.fromEntries(
+			Object.entries(value).filter(([key]) => allowed.has(key)),
+		))
+		.filter(value => Object.keys(value).length > 0)
+	return entries.length ? entries : undefined
+}
+
+function nodeSummary(node: any, depth = 0): unknown {
+	if (Array.isArray(node)) return node.slice(0, 8).map(item => nodeSummary(item, depth))
+	if (!node || typeof node !== 'object' || !('props' in node)) return node == null ? null : typeof node
+	const props = node.props ?? {}
+	const icon = props.IconComponent ?? props.icon
+	const summary: Props = {
+		type: componentName(node.type),
+		propKeys: Object.keys(props),
+		icon: typeof icon === 'number' ? 'asset-id' : componentName(icon?.type ?? icon),
+		style: styleSummary(props.style),
+		buttonStyle: styleSummary(props.buttonStyle),
+		iconStyle: styleSummary(props.iconStyle),
+	}
+	for (const key of ['variant', 'size', 'color', 'iconColor', 'buttonColor', 'backgroundColor', 'tintColor', 'opacity', 'iconSize', 'accessibilityRole', 'disabled', 'active', 'selected']) {
+		if (props[key] !== undefined && ['string', 'number', 'boolean'].includes(typeof props[key]))
+			summary[key] = props[key]
+	}
+	if (depth < 2 && props.children !== undefined)
+		summary.children = nodeSummary(props.children, depth + 1)
+	return summary
+}
 
 // Matches a module whose default export is React.memo(<function named `name`>).
 const withMemoOf = createFilterGenerator<[name: string]>(
@@ -108,7 +153,7 @@ function withRevealOnTap(node: ReactNode): ReactNode {
 
 // The individual DM header uses a dedicated component rather than IconActionButton.
 // Insert the toggle immediately before its search action (after call/video actions).
-function withDmHeaderButton(node: ReactNode): ReactNode {
+function withDmHeaderButton(node: ReactNode, audit: ButtonAudit, siblings?: ReactNode[]): ReactNode {
 	if (!isValidElement<Props>(node)) return node
 	const child = node.props.children
 	const iconType = isValidElement(child) ? child.type : null
@@ -118,6 +163,11 @@ function withDmHeaderButton(node: ReactNode): ReactNode {
 			  (iconType as { name?: string }).name
 			: (iconType as { displayName?: string } | null)?.displayName
 	if (iconName === 'MagnifyingGlassIcon') {
+		audit('DM header search action and neighboring structure', {
+			action: nodeSummary(node),
+			icon: nodeSummary(child),
+			siblings: siblings?.map(item => nodeSummary(item)),
+		})
 		return (
 			<Fragment>
 				<HeaderButton key="screenshot-scrambler-dm-header-button" />
@@ -128,7 +178,7 @@ function withDmHeaderButton(node: ReactNode): ReactNode {
 	return cloneElement(
 		node,
 		undefined,
-		Children.map(node.props.children, withDmHeaderButton),
+		Children.map(node.props.children, child => withDmHeaderButton(child, audit, Children.toArray(node.props.children))),
 	)
 }
 
@@ -139,6 +189,12 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 		plugin.requireReload()
 	},
 	start({ cleanup, jsonStorage, plugin }) {
+		const audited = new Set<string>()
+		const audit: ButtonAudit = (label, details) => {
+			if (audited.has(label)) return
+			audited.add(label)
+			console.info(`[Screenshot Scrambler Button Audit] ${label}`, details)
+		}
 		if (plugin.startedLate) {
 			plugin.requireReload()
 			return
@@ -286,6 +342,10 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 									!/(invite|add friends)/i.test(label)
 								)
 									return result
+								audit('Server-chat native IconButton action', {
+									props: nodeSummary({ type: 'IconButton props', props }),
+									result: nodeSummary(result),
+								})
 								return (
 									<Fragment>
 										<HeaderButton variant="server" key="screenshot-scrambler-server-header-button" />
@@ -330,6 +390,10 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 									/(Invite|AddFriend|PersonAdd|UserPlus|Friends)/i.test(name) ||
 									/Invite Friends/i.test(label)
 								if (!isSearch && !isInvite) return result
+								audit(`Channel-info IconActionButton ${isSearch ? 'search' : 'invite'} action`, {
+									props: nodeSummary({ type: 'IconActionButton props', props }),
+									result: nodeSummary(result),
+								})
 								return (
 									<Fragment>
 										<HeaderButton
@@ -361,7 +425,7 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 					cleanup(
 						instead(memo, 'type', function (this: unknown, args, original) {
 							const result = Reflect.apply(original, this, args) as ReactNode
-							return withDmHeaderButton(result)
+							return withDmHeaderButton(result, audit)
 						}),
 					)
 				},
