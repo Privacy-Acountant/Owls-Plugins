@@ -3,7 +3,6 @@ import {
 	ToastActionCreators,
 } from '@valenced/discord/actions'
 import { Design } from '@valenced/discord/design'
-import { getAssetIdByName } from '@valenced/assets'
 import { Stores } from '@valenced/discord/flux'
 import { getModules } from '@valenced/modules/finders'
 import {
@@ -11,6 +10,7 @@ import {
 	withProps,
 } from '@valenced/modules/finders/filters'
 import { instead } from '@valenced/patcher'
+import { lookupGeneratedIconComponent } from '@valenced/utils/discord'
 import { cloneElement, createElement, isValidElement } from 'react'
 import { StyleSheet, View } from 'react-native'
 import ReplySheet from './reply-sheet'
@@ -74,25 +74,6 @@ const styles = StyleSheet.create({
 	},
 })
 
-const PLACEMENT_KEYS = new Set([
-	'margin',
-	'marginLeft',
-	'marginRight',
-	'marginTop',
-	'marginBottom',
-	'marginHorizontal',
-	'marginVertical',
-	'marginStart',
-	'marginEnd',
-	'position',
-	'left',
-	'right',
-	'top',
-	'bottom',
-	'alignSelf',
-	'transform',
-])
-
 // Unicode status emoji can be quoted directly. Discord custom emoji are not
 // rendered inside the reply quote, so leave those out of the quoted text.
 function statusText({ emoji, state }: StatusActivity) {
@@ -104,31 +85,17 @@ const snowflake = () => (BigInt(Date.now() - 1420070400000) << 22n).toString()
 
 function withButton(
 	el: ReactElement<{ style?: StyleProp<ViewStyle> }>,
-	icon: number,
+	icon: ReturnType<typeof lookupGeneratedIconComponent>,
 	onPress: () => void,
 ) {
-	const style = (StyleSheet.flatten(el.props.style) ?? {}) as Record<
-		string,
-		unknown
-	>
-	const outer: Record<string, unknown> = { alignSelf: 'flex-start' }
-	const inner: Record<string, unknown> = {}
-
-	for (const key in style)
-		(PLACEMENT_KEYS.has(key) ? outer : inner)[key] = style[key]
-
 	return (
-		<View style={outer}>
-			<View style={styles.statusRow}>
-				{cloneElement(el, { style: inner })}
-				<Design.IconButton
-					icon={icon}
-					size="sm"
-					variant="tertiary"
-					onPress={onPress}
-					accessibilityLabel="Reply to status"
-				/>
-			</View>
+		<View style={styles.statusRow}>
+			{el}
+			<Design.IconButton
+				icon={icon}
+				onPress={onPress}
+				accessibilityLabel="Reply to status"
+			/>
 		</View>
 	)
 }
@@ -234,7 +201,7 @@ export default plugin({
 			)
 		}
 
-		const ReplyIcon = getAssetIdByName('ArrowAngleLeftUpIcon')
+		const ReplyIcon = lookupGeneratedIconComponent('ArrowAngleLeftUpIcon')
 
 		function StatusPillWithReplyButton(
 			allProps: StatusPillProps & { Pill: Pill<StatusPillProps> },
