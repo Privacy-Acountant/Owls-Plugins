@@ -843,6 +843,30 @@
           }
         }
       }
+    },
+    "yumistra.better-animations": {
+      "name": "Better Animations",
+      "description": "Animations everywhere, or none at all.",
+      "author": "Yumistra (https://github.com/Yumistra \"GitHub\")",
+      "icon": "MagicWandIcon",
+      "channels": {
+        "latest": "1.0.31"
+      },
+      "versions": {
+        "1.0.31": {
+          "url": "https://privacy-acountant.github.io/Owls-Plugins/pool/yumistra.better-animations@1.0.31.zip",
+          "sha256": "0fe7ba1a376f7aae98ab559c7dc8feef175c711a0b95b217d55dda8b515ab171",
+          "size": 112012,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
     }
   }
 }
