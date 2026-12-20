@@ -333,6 +333,7 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 								return (
 									<Fragment>
 										<HeaderButton
+											channelInfo={isSearch}
 											nativeAction={isSearch ? original : undefined}
 											nativeProps={isSearch ? props : undefined}
 											variant={isInvite ? "server" : "default"}
