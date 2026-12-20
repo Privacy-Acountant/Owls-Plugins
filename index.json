@@ -3,6 +3,33 @@
   "name": "My Plugin Repository",
   "description": "Example plugin repository from the Valenced plugin template.",
   "plugins": {
+    "bleelblep.text-animation": {
+      "name": "Text Animation",
+      "description": "Animates letters as you type and delete, with a smooth gliding cursor.",
+      "author": "bleelblep",
+      "contributors": [
+        "Original plugin by bleelblep; slider settings integration adapted for Owls-Plugins"
+      ],
+      "icon": "TextIcon",
+      "channels": {
+        "latest": "0.1.15"
+      },
+      "versions": {
+        "0.1.15": {
+          "url": "https://privacy-acountant.github.io/Owls-Plugins/pool/bleelblep.text-animation@0.1.15.zip",
+          "sha256": "19cdc13924ab7e38444745d82a2aa4aa8241c2899ba37bc11d16ccf50514f4e6",
+          "size": 33308,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
     "com.example.always-errors": {
       "name": "Always Errors",
       "description": "A plugin that always throws errors.",
