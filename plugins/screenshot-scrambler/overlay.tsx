@@ -4,7 +4,6 @@ import {
 	ToastActionCreators,
 } from '@valenced/discord/actions'
 import { Design } from '@valenced/discord/design'
-import { getModules } from '@valenced/modules/finders'
 import { useSyncExternalStore } from 'react'
 
 import { ScrollView, useWindowDimensions } from 'react-native'
