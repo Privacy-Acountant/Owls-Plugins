@@ -342,7 +342,7 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 									props: nodeSummary({ type: 'IconButton props', props }),
 									result: nodeSummary(result),
 								})
-								const injected = Reflect.apply(original, this, [{
+								const injected = createElement(original as any, {
 									...props,
 									icon: getAssetIdByName('EyeSlashIcon'),
 									accessibilityRole: 'button',
@@ -351,7 +351,7 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 									onLongPress: openOptions,
 									delayLongPress: 500,
 									key: 'screenshot-scrambler-server-header-button',
-								}, ...rest])
+								})
 								return (
 									<Fragment>
 										{injected}
