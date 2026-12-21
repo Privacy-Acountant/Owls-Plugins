@@ -116,6 +116,7 @@ function injectAfterPersistentSearch(node: ReactNode): ReactNode {
 		!children.some(child =>
 			isReactElementLike(child) &&
 			(child.key === 'screenshot-scrambler-server-header-button' ||
+				child.key === 'screenshot-scrambler-server-header-action' ||
 				child.props?.accessibilityLabel === 'Enable Screenshot Scrambler' ||
 				child.props?.accessibilityLabel === 'Disable Screenshot Scrambler'),
 		)
@@ -126,9 +127,13 @@ function injectAfterPersistentSearch(node: ReactNode): ReactNode {
 			(typeof search.props?.onPress === 'function' ||
 				containsComponent(search, /SearchButtonContent|MagnifyingGlassIcon/i))
 		if (isSearchControl) {
-			const injected = createElement(HeaderButton, {
-				variant: 'server',
-				nativeProps: { variant: 'tertiary', size: 'sm' },
+			// Duplicate Discord's actual Search pressable and replace only its icon.
+			// This preserves the native button's shape, tint, sizing, and spacing.
+			const nativeSearchAction = cloneElement(search, {
+				key: 'screenshot-scrambler-server-header-action',
+			})
+			const injected = createElement(NativeDmHeaderAction, {
+				action: nativeSearchAction,
 				key: 'screenshot-scrambler-server-header-button',
 			})
 			return cloneElement(node, undefined, [search, injected, ...children.slice(1)])
