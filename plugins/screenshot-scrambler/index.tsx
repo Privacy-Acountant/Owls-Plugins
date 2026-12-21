@@ -397,11 +397,6 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 								if (typeof label !== 'string') return result
 								const text = label.trim()
 								const guildId = currentGuildId()
-								if (guildId) {
-									audit(`Guild IconButton seen: ${text}`, {
-										props: nodeSummary({ type: 'IconButton props', props }),
-									})
-								}
 								// In a server, hang off whichever header button renders. On the dm list, keep using Search.
 								const isAnchor = guildId
 									? /^(events|invite|explore)\b/i.test(text)
