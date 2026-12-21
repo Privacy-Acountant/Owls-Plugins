@@ -49,12 +49,12 @@ function inVoiceChannel() {
 	}
 }
 
-function inGuild() {
+function currentGuildId(): string | undefined {
 	try {
 		const S = Stores as unknown as Record<string, any>
-		return !!S.SelectedGuildStore.getGuildId()
+		return S.SelectedGuildStore.getGuildId() || undefined
 	} catch {
-		return false
+		return undefined
 	}
 }
 
@@ -397,9 +397,11 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 								const label = props?.accessibilityLabel
 								if (typeof label !== 'string') return result
 								const text = label.trim()
-								const guild = inGuild()
-								// In a server, hang off the Notifications bell. On the dm list, keep using Search.
-								const isAnchor = guild ? /^notifications\b/i.test(text) : /^search\b/i.test(text)
+								const guildId = currentGuildId()
+								// In a server, hang off whichever header button renders. On the dm list, keep using Search.
+								const isAnchor = guildId
+									? /^(events|invite|explore)\b/i.test(text)
+									: /^search\b/i.test(text)
 								if (!isAnchor) return result
 								audit('Server-chat native IconButton action', {
 									props: nodeSummary({ type: 'IconButton props', props }),
@@ -411,6 +413,7 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 									variant: 'server',
 									nativeAction: original,
 									nativeProps: props,
+									guildId,
 									key: 'screenshot-scrambler-server-header-button',
 								})
 								return (
