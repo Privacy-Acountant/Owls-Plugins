@@ -8,7 +8,7 @@ import { getModules } from '@valenced/modules/finders'
 import { lookupGeneratedIconComponent, withGeneratedIconComponent } from '@valenced/utils/discord'
 import { cloneElement, createElement, useEffect, useState, useSyncExternalStore } from 'react'
 
-import { ScrollView, useWindowDimensions } from 'react-native'
+import { Pressable, ScrollView, useWindowDimensions } from 'react-native'
 import {
 	getVersion,
 	isActive,
@@ -189,12 +189,26 @@ export function HeaderButton(_props: {
 			getAssetIdByName(active ? 'EyeSlashIcon' : 'EyeIcon') ??
 			getAssetIdByName('EyeSlashIcon')
 		const swap: Record<string, any> = {}
-		if (typeof sib.icon === 'number') {
-			if (asset == null) {
-				showButtonDiagnostic('Scrambler: no eye icon asset found')
-				return null
-			}
+		if (typeof sib.icon === 'number' && asset != null) {
 			swap.icon = asset
+		} else if (typeof sib.icon === 'number') {
+			// No eye asset exists, so draw the component icon ourselves, like the DM button.
+			if (!EyeSlashIcon) return null
+			return (
+				<Pressable
+					accessibilityRole="button"
+					accessibilityLabel={active ? 'Disable Screenshot Scrambler' : 'Enable Screenshot Scrambler'}
+					accessibilityState={{ selected: active }}
+					onPress={toggleScramble}
+					onLongPress={openOptions}
+					delayLongPress={500}
+					hitSlop={8}
+					style={{ borderRadius: 999, padding: 4 }}
+					key="screenshot-scrambler-server-header-action"
+				>
+					<EyeSlashIcon size="sm" />
+				</Pressable>
+			)
 		} else if (EyeSlashIcon) {
 			if (sib.icon !== undefined) swap.icon = EyeSlashIcon
 			else swap.IconComponent = EyeSlashIcon
