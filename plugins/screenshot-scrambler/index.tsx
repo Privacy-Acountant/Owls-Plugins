@@ -389,8 +389,13 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 								if (
 									typeof label !== 'string' ||
 									!/(invite|add friends)/i.test(label)
-								)
+								) {
+									if (typeof label === 'string')
+										audit(`Server-chat IconButton seen: ${label}`, {
+											propKeys: Object.keys(props ?? {}),
+										})
 									return result
+								}
 								audit('Server-chat native IconButton action', {
 									props: nodeSummary({ type: 'IconButton props', props }),
 									result: nodeSummary(result),
