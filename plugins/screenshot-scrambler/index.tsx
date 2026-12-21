@@ -32,6 +32,7 @@ import Settings from './settings'
 import { configureStorage, defaults, loadSettings } from './storage'
 import type { ReactElement, ReactNode } from 'react'
 import { getAssetIdByName } from '@valenced/assets'
+import { View } from 'react-native'
 import type { ScramblerSettings } from './storage'
 
 type Props = Record<string, any>
@@ -398,6 +399,11 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 								if (typeof label !== 'string') return result
 								const text = label.trim()
 								const guildId = currentGuildId()
+								if (guildId) {
+									audit(`Guild IconButton seen: ${text}`, {
+										props: nodeSummary({ type: 'IconButton props', props }),
+									})
+								}
 								// In a server, hang off whichever header button renders. On the dm list, keep using Search.
 								const isAnchor = guildId
 									? /^(events|invite|explore)\b/i.test(text)
@@ -416,11 +422,19 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 									guildId,
 									key: 'screenshot-scrambler-server-header-button',
 								})
+								// Invite already sits in a working row; other anchors need their own.
+								if (/^invite\b/i.test(text))
+									return (
+										<Fragment>
+											{injected}
+											{result}
+										</Fragment>
+									)
 								return (
-									<Fragment>
+									<View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
 										{injected}
 										{result}
-									</Fragment>
+									</View>
 								)
 							},
 						),
