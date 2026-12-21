@@ -37,7 +37,6 @@ import type { ScramblerSettings } from './storage'
 
 type Props = Record<string, any>
 type Render = (props: Props, ...rest: unknown[]) => ReactNode
-type ButtonAudit = (label: string, details: unknown) => void
 
 function inVoiceChannel() {
 	try {
@@ -67,43 +66,6 @@ function currentGuildId(): string | undefined {
 function componentName(type: any): string {
 	if (typeof type === 'string') return type
 	return type?.displayName || type?.name || type?.render?.displayName || type?.render?.name || 'unknown'
-}
-
-function styleSummary(style: any): unknown {
-	const allowed = new Set([
-		'color', 'tintColor', 'backgroundColor', 'opacity', 'width', 'height',
-		'borderRadius', 'padding', 'paddingHorizontal', 'paddingVertical',
-		'margin', 'marginHorizontal', 'marginVertical',
-	])
-	const entries = (Array.isArray(style) ? style : [style])
-		.filter(value => value && typeof value === 'object')
-		.map(value => Object.fromEntries(
-			Object.entries(value).filter(([key]) => allowed.has(key)),
-		))
-		.filter(value => Object.keys(value).length > 0)
-	return entries.length ? entries : undefined
-}
-
-function nodeSummary(node: any, depth = 0): unknown {
-	if (Array.isArray(node)) return node.slice(0, 8).map(item => nodeSummary(item, depth))
-	if (!node || typeof node !== 'object' || !('props' in node)) return node == null ? null : typeof node
-	const props = node.props ?? {}
-	const icon = props.IconComponent ?? props.icon
-	const summary: Props = {
-		type: componentName(node.type),
-		propKeys: Object.keys(props),
-		icon: typeof icon === 'number' ? 'asset-id' : componentName(icon?.type ?? icon),
-		style: styleSummary(props.style),
-		buttonStyle: styleSummary(props.buttonStyle),
-		iconStyle: styleSummary(props.iconStyle),
-	}
-	for (const key of ['variant', 'size', 'color', 'iconColor', 'buttonColor', 'backgroundColor', 'tintColor', 'opacity', 'iconSize', 'accessibilityRole', 'disabled', 'active', 'selected']) {
-		if (props[key] !== undefined && ['string', 'number', 'boolean'].includes(typeof props[key]))
-			summary[key] = props[key]
-	}
-	if (depth < 2 && props.children !== undefined)
-		summary.children = nodeSummary(props.children, depth + 1)
-	return summary
 }
 
 // Matches a module whose default export is React.memo(<function named `name`>).
@@ -201,9 +163,9 @@ function containsComponent(node: unknown, pattern: RegExp, depth = 0): boolean {
 	return depth < 8 && containsComponent(props.children, pattern, depth + 1)
 }
 
-function withDmHeaderButton(node: ReactNode, audit: ButtonAudit): ReactNode {
+function withDmHeaderButton(node: ReactNode): ReactNode {
 	if (Array.isArray(node))
-		return node.map(item => withDmHeaderButton(item, audit))
+		return node.map(item => withDmHeaderButton(item))
 	if (!isReactElementLike(node)) return node
 
 	const children = node.props.children
@@ -211,10 +173,6 @@ function withDmHeaderButton(node: ReactNode, audit: ButtonAudit): ReactNode {
 		typeof node.props.onPress === 'function' &&
 		containsComponent(children, /MagnifyingGlassIcon/i)
 	if (isSearchAction) {
-		audit('DM native search Pressable found', {
-			action: nodeSummary(node),
-			iconTree: nodeSummary(children),
-		})
 		return (
 			<Fragment key="screenshot-scrambler-dm-header">
 				<NativeDmHeaderAction key="screenshot-scrambler-dm-header-button" action={node} />
@@ -224,11 +182,11 @@ function withDmHeaderButton(node: ReactNode, audit: ButtonAudit): ReactNode {
 	}
 
 	if (Array.isArray(children)) {
-		const next = children.map(item => withDmHeaderButton(item, audit))
+		const next = children.map(item => withDmHeaderButton(item))
 		return cloneElement(node, undefined, ...next)
 	}
 	if (children != null) {
-		const next = withDmHeaderButton(children, audit)
+		const next = withDmHeaderButton(children)
 		return next === children ? node : cloneElement(node, undefined, next)
 	}
 	return node
@@ -240,13 +198,7 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 	stop({ plugin }) {
 		plugin.requireReload()
 	},
-	start({ cleanup, jsonStorage, plugin, logger }) {
-		const audited = new Set<string>()
-		const audit: ButtonAudit = (label, details) => {
-			if (audited.has(label)) return
-			audited.add(label)
-			logger.log(`[Screenshot Scrambler Button Audit] ${label}: ${JSON.stringify(details)}`)
-		}
+	start({ cleanup, jsonStorage, plugin }) {
 		if (plugin.startedLate) {
 			plugin.requireReload()
 			return
@@ -350,7 +302,6 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 			getModules(
 				withMemoOf('MessagesRenderer'),
 				module => {
-					audit('DM PrivateChannelButtons module hook attached', { hasDefault: !!(module as any).default })
 					const memo = (module as { default: { type: Render } }).default
 					cleanup(
 						instead(memo, 'type', function (this: unknown, args, original) {
@@ -381,9 +332,7 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 			getModuleWithImportedPath<{ IconButton: Render }>(
 				'design/components/Button/native/IconButton.native.tsx',
 				module => {
-					audit('Server-chat IconButton module hook attached', {})
 					if (typeof module.IconButton !== 'function') {
-						audit('Server-chat IconButton export missing', { exports: Object.keys(module) })
 						return
 					}
 					cleanup(
@@ -402,10 +351,6 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 									? /^(events|invite|explore)\b/i.test(text)
 									: /^search\b/i.test(text)
 								if (!isAnchor) return result
-								audit('Server-chat native IconButton action', {
-									props: nodeSummary({ type: 'IconButton props', props }),
-									result: nodeSummary(result),
-								})
 								// Server chat deliberately uses the stock Valenced button.
 								// Do not borrow channel-info props or its native component.
 								const injected = createElement(HeaderButton, {
@@ -443,7 +388,6 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 			getModuleWithImportedPath<{ default: Render }>(
 				'modules/main_tabs_v2/native/shared_components/IconActionButton.tsx',
 				module => {
-					audit('Channel-info IconActionButton module hook attached', { hasDefault: typeof module.default === 'function' })
 					cleanup(
 						instead(
 							module,
@@ -461,10 +405,6 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 								// This hook is exclusively for the channel-info search row.
 								// Server-chat injection is handled separately above.
 								if (!isSearch || inVoiceChannel()) return result
-								audit('Channel-info native search action', {
-									props: nodeSummary({ type: 'IconActionButton props', props }),
-									result: nodeSummary(result),
-								})
 								return (
 									<Fragment>
 										<HeaderButton
@@ -492,9 +432,8 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 					const memo = (module as { default: { type: Render } }).default
 					cleanup(
 						instead(memo, 'type', function (this: unknown, args, original) {
-							audit('DM PrivateChannelButtons render reached', {})
 							const result = Reflect.apply(original, this, args) as ReactNode
-							return withDmHeaderButton(result, audit)
+							return withDmHeaderButton(result)
 						}),
 					)
 				},
