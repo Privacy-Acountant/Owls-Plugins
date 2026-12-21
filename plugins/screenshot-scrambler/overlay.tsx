@@ -61,21 +61,39 @@ function swapSearchIcon(node: any, Icon: any, depth = 0): any {
 	return cloneElement(node, undefined, swapSearchIcon(node.props.children, Icon, depth + 1))
 }
 
+function lookupIcon(name: string) {
+	try {
+		return lookupGeneratedIconComponent(name)
+	} catch {
+		return undefined
+	}
+}
+
+function useGeneratedIcon(name: string) {
+	const [Icon, setIcon] = useState<any>(() => lookupIcon(name))
+	useEffect(() => {
+		if (Icon) return
+		return getModules(
+			withGeneratedIconComponent(name),
+			module => setIcon(() => (module as any)[name]),
+			{ max: 1, returnNamespace: true },
+		)
+	}, [Icon, name])
+	return Icon
+}
+
+// Eye while off, crossed-out eye while scrambling.
+function useToggleIcon(active: boolean) {
+	const hidden = useGeneratedIcon('EyeSlashIcon')
+	const shown = useGeneratedIcon('EyeIcon')
+	return active ? (hidden ?? shown) : (shown ?? hidden)
+}
+
 export function NativeDmHeaderAction({ action }: { action: import('react').ReactNode }) {
 	const current = useSettings()
 	useSyncExternalStore(subscribeScramble, getVersion)
 	const active = isActive()
-	const [EyeSlashIcon, setEyeSlashIcon] = useState<
-		ReturnType<typeof lookupGeneratedIconComponent>
-	>()
-	useEffect(() => {
-		const cancel = getModules(
-			withGeneratedIconComponent('EyeSlashIcon'),
-			module => setEyeSlashIcon(() => module.EyeSlashIcon),
-			{ max: 1, returnNamespace: true },
-		)
-		return cancel
-	}, [])
+	const EyeSlashIcon = useToggleIcon(active)
 
 	if (!isReactElementLike(action)) return action
 	if (!current.showButton) return action
@@ -160,24 +178,13 @@ export function HeaderButton(_props: {
 	const current = useSettings()
 	useSyncExternalStore(subscribeScramble, getVersion)
 	const active = isActive()
-	const [EyeSlashIcon, setEyeSlashIcon] = useState<
-		ReturnType<typeof lookupGeneratedIconComponent>
-	>()
-
-	useEffect(() => {
-		const cancel = getModules(
-			withGeneratedIconComponent('EyeSlashIcon'),
-			module => setEyeSlashIcon(() => module.EyeSlashIcon),
-			{ max: 1, returnNamespace: true },
-		)
-		return cancel
-	}, [])
+	const EyeSlashIcon = useToggleIcon(active)
 
 	if (!current.showButton) return null
 
 	if (_props.variant === 'server' && _props.nativeAction) {
 		const sib = _props.nativeProps ?? {}
-		const asset = getAssetIdByName('EyeSlashIcon')
+		const asset = getAssetIdByName(active ? 'EyeSlashIcon' : 'EyeIcon')
 		const swap: Record<string, any> = {}
 		if (typeof sib.icon === 'number' && asset != null) swap.icon = asset
 		else if (EyeSlashIcon) {
@@ -189,6 +196,7 @@ export function HeaderButton(_props: {
 			...swap,
 			accessibilityRole: 'button',
 			accessibilityLabel: active ? 'Disable Screenshot Scrambler' : 'Enable Screenshot Scrambler',
+			accessibilityState: { selected: active },
 			onPress: toggleScramble,
 			onLongPress: openOptions,
 			delayLongPress: 500,
@@ -205,6 +213,7 @@ export function HeaderButton(_props: {
 			IconComponent: EyeSlashIcon,
 			accessibilityRole: 'button',
 			accessibilityLabel: active ? 'Disable Screenshot Scrambler' : 'Enable Screenshot Scrambler',
+			accessibilityState: { selected: active },
 			label: 'Screenshot Scrambler',
 			tooltip: 'Screenshot Scrambler',
 			title: 'Screenshot Scrambler',
