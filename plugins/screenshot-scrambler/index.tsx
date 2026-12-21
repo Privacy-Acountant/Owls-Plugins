@@ -409,6 +409,7 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 									? /^(events|invite|explore)\b/i.test(text)
 									: /^search\b/i.test(text)
 								if (!isAnchor) return result
+								showButtonDiagnostic(`Scrambler anchor: ${text}`)
 								audit('Server-chat native IconButton action', {
 									props: nodeSummary({ type: 'IconButton props', props }),
 									result: nodeSummary(result),
