@@ -6,7 +6,7 @@ import {
 import { Design } from '@valenced/discord/design'
 import { getModules } from '@valenced/modules/finders'
 import { lookupGeneratedIconComponent, withGeneratedIconComponent } from '@valenced/utils/discord'
-import { cloneElement, createElement, useEffect, useState, useSyncExternalStore } from 'react'
+import { cloneElement, createElement, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 
 import { Pressable, ScrollView, useWindowDimensions } from 'react-native'
 import {
@@ -169,20 +169,39 @@ export function openOptions() {
 	AlertActionCreators.openAlert(ALERT_KEY, <OptionsAlert />)
 }
 
+// Whichever header button renders first in a server keeps the slot, the rest stay empty.
+let serverOwner: { id: symbol; guildId: string } | null = null
+
+function useServerSlot(guildId?: string) {
+	const id = useRef(Symbol()).current
+	if (guildId && (!serverOwner || serverOwner.guildId !== guildId))
+		serverOwner = { id, guildId }
+	useEffect(
+		() => () => {
+			if (serverOwner?.id === id) serverOwner = null
+		},
+		[id],
+	)
+	return !guildId || serverOwner?.id === id
+}
+
 export function HeaderButton(_props: {
 	variant?: 'default' | 'server'
 	channelInfo?: boolean
 	nativeAction?: any
 	nativeProps?: Record<string, any>
+	guildId?: string
 } = {}) {
 	const current = useSettings()
 	useSyncExternalStore(subscribeScramble, getVersion)
 	const active = isActive()
 	const EyeSlashIcon = useToggleIcon(active)
+	const ownsSlot = useServerSlot(_props.guildId)
 
 	if (!current.showButton) return null
 
 	if (_props.variant === 'server' && _props.nativeAction) {
+		if (!ownsSlot) return null
 		const {
 			accessibilityActions,
 			onAccessibilityAction,
