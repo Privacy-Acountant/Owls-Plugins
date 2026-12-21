@@ -179,7 +179,7 @@
         "mlemception (upstream Better Folders code and design)"
       ],
       "channels": {
-        "latest": "0.3.23"
+        "latest": "0.3.24"
       },
       "versions": {
         "0.1.0": {
@@ -559,6 +559,19 @@
             }
           }
         },
+        "0.3.24": {
+          "url": "https://privacy-acountant.github.io/Owls-Plugins/pool/com.privacy-accountant.column-folders@0.3.24.zip",
+          "sha256": "ddc45cc5fe0cd89b181cc5f01e07973f78662eb5f6e53ffdea791a79788d77b2",
+          "size": 10762,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": ">=358.15"
+            }
+          }
+        },
         "0.3.3": {
           "url": "https://privacy-acountant.github.io/Owls-Plugins/pool/com.privacy-accountant.column-folders@0.3.3.zip",
           "sha256": "6755a86ae7913e3f29d999f69b5105a66a71daebd43ef0ffb335080ddea5f758",
@@ -658,7 +671,7 @@
       "author": "Benjii <463702169443368970>",
       "icon": "EyeSlashIcon",
       "channels": {
-        "latest": "1.0.59"
+        "latest": "1.0.60"
       },
       "versions": {
         "1.0.0": {
@@ -1393,6 +1406,19 @@
           "url": "https://privacy-acountant.github.io/Owls-Plugins/pool/dev.benjii.screenshot-scrambler@1.0.6.zip",
           "sha256": "8da24c7f343c574c18228ff7f0736ae5760ac0805cca3431b3ee447fa9ef19fd",
           "size": 5668,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "1.0.60": {
+          "url": "https://privacy-acountant.github.io/Owls-Plugins/pool/dev.benjii.screenshot-scrambler@1.0.60.zip",
+          "sha256": "cacd093e64644ec45b9f1e6ae302b842c9bb2d82be85046829f4a11394a6602c",
+          "size": 6683,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
