@@ -386,13 +386,8 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 								const [props, ...rest] = args
 								const result = Reflect.apply(original, this, args)
 								const label = props?.accessibilityLabel
-								if (typeof label !== 'string' || !/^search$/i.test(label.trim())) {
-									if (typeof label === 'string')
-										audit(`Server-chat IconButton seen: ${label}`, {
-											propKeys: Object.keys(props ?? {}),
-										})
+								if (typeof label !== 'string' || !/^search\b/i.test(label.trim()))
 									return result
-								}
 								audit('Server-chat native IconButton action', {
 									props: nodeSummary({ type: 'IconButton props', props }),
 									result: nodeSummary(result),
