@@ -16,7 +16,7 @@ import {
 	useContext,
 	useSyncExternalStore,
 } from 'react'
-import { closeOptions, HeaderButton, NativeDmHeaderAction, openOptions, showButtonDiagnostic, stopScramble, toggleScramble } from './overlay'
+import { closeOptions, HeaderButton, NativeDmHeaderAction, openOptions, stopScramble, toggleScramble } from './overlay'
 import {
 	getVersion,
 	isActive,
@@ -246,9 +246,7 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 			if (audited.has(label)) return
 			audited.add(label)
 			logger.log(`[Screenshot Scrambler Button Audit] ${label}: ${JSON.stringify(details)}`)
-			showButtonDiagnostic(label)
 		}
-		showButtonDiagnostic('Screenshot Scrambler diagnostics armed; open each header to check its hook.')
 		if (plugin.startedLate) {
 			plugin.requireReload()
 			return
@@ -409,7 +407,6 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 									? /^(events|invite|explore)\b/i.test(text)
 									: /^search\b/i.test(text)
 								if (!isAnchor) return result
-								showButtonDiagnostic(`Scrambler anchor: ${text}`)
 								audit('Server-chat native IconButton action', {
 									props: nodeSummary({ type: 'IconButton props', props }),
 									result: nodeSummary(result),
