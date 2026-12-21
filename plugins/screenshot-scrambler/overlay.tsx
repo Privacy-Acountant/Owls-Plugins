@@ -184,10 +184,18 @@ export function HeaderButton(_props: {
 
 	if (_props.variant === 'server' && _props.nativeAction) {
 		const sib = _props.nativeProps ?? {}
-		const asset = getAssetIdByName(active ? 'EyeSlashIcon' : 'EyeIcon')
+		// Fall back to the crossed-out eye if there's no plain-eye asset.
+		const asset =
+			getAssetIdByName(active ? 'EyeSlashIcon' : 'EyeIcon') ??
+			getAssetIdByName('EyeSlashIcon')
 		const swap: Record<string, any> = {}
-		if (typeof sib.icon === 'number' && asset != null) swap.icon = asset
-		else if (EyeSlashIcon) {
+		if (typeof sib.icon === 'number') {
+			if (asset == null) {
+				showButtonDiagnostic('Scrambler: no eye icon asset found')
+				return null
+			}
+			swap.icon = asset
+		} else if (EyeSlashIcon) {
 			if (sib.icon !== undefined) swap.icon = EyeSlashIcon
 			else swap.IconComponent = EyeSlashIcon
 		} else return null
