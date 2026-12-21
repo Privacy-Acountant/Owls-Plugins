@@ -12,7 +12,7 @@ import {
 	useState,
 	useSyncExternalStore,
 } from 'react'
-import { Dimensions, ScrollView, StyleSheet, View } from 'react-native'
+import { Animated, Dimensions, Easing, ScrollView, StyleSheet, View } from 'react-native'
 import { buzz, gh, menus, ui } from './discord'
 import {
 	begin,
@@ -27,7 +27,7 @@ import {
 	useDragging,
 } from './drag'
 import { icon } from './icon'
-import { addAnimationListener, closeAll, getAnimationProgress, homeItem, useDisplay } from './state'
+import { closeAll, homeItem, progress, slide, useDisplay } from './state'
 import { useOptions } from './store'
 import type { Group } from './state'
 
@@ -78,23 +78,27 @@ export function Panel(p: any) {
 	const options = useOptions()
 	const w = options.columnWidth ?? railWidth()
 	const drawer = usesDrawer()
-	const base = (StyleSheet.flatten(p.style)?.left as number) ?? w
+	const originalStyle = StyleSheet.flatten(p.style)
+	const base = typeof originalStyle?.left === 'number' ? originalStyle.left : w
 	const list = useDisplay()
 	const { viewportWidth } = getColumnLayout(w, list.length, base)
-	const progress = getAnimationProgress()
-	const panelRef = useRef<any>(null)
-	useEffect(
-		() => addAnimationListener(value => {
-			panelRef.current?.setNativeProps?.({
-				style: { left: drawer ? base : base + viewportWidth * value },
-			})
-		}),
-		[base, drawer, list.length, w],
+	const { moving, open } = slide()
+	const shift = drawer ? 0 : viewportWidth
+	const translateX = useMemo(
+		() => progress.interpolate({ inputRange: [0, 1], outputRange: [0, shift] }),
+		[shift],
 	)
-	return createElement(View, {
+	const originalTransform = Array.isArray(originalStyle?.transform) ? originalStyle.transform : []
+	return createElement(Animated.View, {
 		...p,
-		ref: panelRef,
-		style: [p.style, { left: drawer ? base : base + viewportWidth * progress }],
+		bfPanel: true,
+		style: [
+			p.style,
+			{ left: base + (!moving && open ? shift : 0) },
+			moving && shift !== 0
+				? { transform: [...originalTransform, { translateX }] }
+				: null,
+		],
 	})
 }
 
@@ -127,7 +131,6 @@ function Sidebar({ w }: { w: number }) {
 			.disallowInterruption(hasHorizontalOverflow)
 			.shouldCancelWhenOutside(false)
 	}, [G, hasHorizontalOverflow])
-	const progress = getAnimationProgress()
 	// Only animate columns added after the initial sidebar has opened.
 	const previousIds = useRef<number[]>(list.map(g => g.id))
 	const animateIds = new Set(
@@ -138,30 +141,22 @@ function Sidebar({ w }: { w: number }) {
 	useEffect(() => {
 		previousIds.current = list.map(g => g.id)
 	}, [list])
-	const bodyRef = useRef<any>(null)
-	useEffect(
-		() => addAnimationListener(value => {
-			bodyRef.current?.setNativeProps?.({
-				style: {
-					opacity: value,
-					transform: [{ translateX: -w * (1 - value) }],
-				},
-			})
-		}),
-		[w],
-	)
 	const top = SafeArea.useSafeAreaInsets().top
 	const many = list.length > 1
 	const header = o.header === 'always' || (o.header === 'many' && many)
 
+	const translateX = useMemo(
+		() => progress.interpolate({ inputRange: [0, 1], outputRange: [-w, 0] }),
+		[w],
+	)
 	const body = (
-		<View
-			ref={bodyRef}
+		<Animated.View
+			collapsable={false}
 			style={{
 				position: 'absolute', top: 0, bottom: 0, left: w,
 				width: viewportWidth,
 				opacity: progress,
-				transform: [{ translateX: -w * (1 - progress) }],
+				transform: [{ translateX }],
 			}}
 			pointerEvents={list.length ? 'auto' : 'none'}
 		>
@@ -237,7 +232,7 @@ function Sidebar({ w }: { w: number }) {
 					))}
 				</ScrollView>
 			)}
-		</View>
+		</Animated.View>
 	)
 	return (
 		<InSidebar.Provider value>
@@ -264,42 +259,37 @@ function FolderColumn({
 	duration: number
 }) {
 	const entering = useRef(animate).current
+	const enter = useMemo(() => new Animated.Value(entering ? 0 : 1), [entering])
 	const offset = Math.min(16, w * 0.25)
-	const ref = useRef<any>(null)
+	const translateX = useMemo(
+		() => enter.interpolate({ inputRange: [0, 1], outputRange: [-offset, 0] }),
+		[enter, offset],
+	)
 	useEffect(() => {
 		if (!entering) return
-		let frame = 0
-		let startedAt: number | undefined
-		const ms = Math.max(50, Math.min(800, duration))
-		const tick = (now: number) => {
-			if (startedAt === undefined) startedAt = now
-			const t = Math.min(1, (now - startedAt) / ms)
-			const eased = 1 - (1 - t) * (1 - t)
-			ref.current?.setNativeProps?.({
-				style: {
-					opacity: eased,
-					transform: [{ translateX: -offset * (1 - eased) }],
-				},
-			})
-			if (t < 1) frame = requestAnimationFrame(tick)
-		}
-		frame = requestAnimationFrame(tick)
-		return () => cancelAnimationFrame(frame)
-	}, [entering, duration, offset])
+		const animation = Animated.timing(enter, {
+			toValue: 1,
+			duration: Math.max(50, Math.min(800, duration)),
+			easing: Easing.out(Easing.cubic),
+			useNativeDriver: true,
+			isInteraction: false,
+		})
+		animation.start()
+		return () => animation.stop()
+	}, [enter, entering, duration])
 	return (
-		<View
-			ref={ref}
+		<Animated.View
 			pointerEvents="box-none"
 			style={{
 				width: w,
 				flexShrink: 0,
 				height: '100%',
-				opacity: entering ? 0 : 1,
-				transform: [{ translateX: entering ? -offset : 0 }],
+				opacity: enter,
+				transform: [{ translateX }],
 			}}
 		>
 			<Folder g={g} header={header} names={names} top={top} w={w} />
-		</View>
+		</Animated.View>
 	)
 }
 

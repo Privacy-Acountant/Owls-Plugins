@@ -2,6 +2,7 @@ import { Dispatcher } from '@valenced/discord/common/flux'
 import { Stores } from '@valenced/discord/flux'
 import { instead } from '@valenced/patcher'
 import { useSyncExternalStore } from 'react'
+import { Animated, Easing } from 'react-native'
 import { loadRail } from './discord'
 import { listen, opts } from './store'
 
@@ -79,7 +80,6 @@ export function hideOpen() {
 let shown: Group[] = []
 let display: Group[] = []
 let ver = 0
-let closing: ReturnType<typeof setTimeout> | undefined
 const recent: number[] = []
 const subs = new Set<() => void>()
 
@@ -100,11 +100,6 @@ const sub = (l: () => void) => {
 export const useDisplay = () => {
 	useSyncExternalStore(sub, () => ver)
 	return display
-}
-
-export const useAnimationProgress = () => {
-	useSyncExternalStore(sub, () => ver)
-	return progress
 }
 
 export const isShown = (id: number) => shown.some(g => g.id === id)
@@ -149,90 +144,67 @@ function compute(): Group[] {
 const key = (l: Group[]) =>
 	l.map(g => `${g.id}:${g.name}:${g.color}:${g.guildIds.join()}`).join('|')
 
-let turn = 0
+export const progress = new Animated.Value(0)
+let target = 0
+let moving = false
+let generation = 0
 
-let progress = 0
-let animationFrame: number | undefined
-const animationListeners = new Set<(value: number) => void>()
+export const slide = () => ({ moving, open: target === 1 })
 
-export const getAnimationProgress = () => progress
-
-export function addAnimationListener(listener: (value: number) => void) {
-	animationListeners.add(listener)
-	return () => animationListeners.delete(listener)
-}
-
-function updateAnimation(value: number) {
-	for (const listener of animationListeners) listener(value)
-}
-
-function animate(open: boolean, instant: boolean) {
-	if (animationFrame !== undefined) {
-		cancelAnimationFrame(animationFrame)
-		animationFrame = undefined
-	}
-	const target = open ? 1 : 0
-	if (instant || !opts().animate) {
-		progress = target
-		updateAnimation(progress)
+function animate(open: boolean, instant: boolean, defer = false) {
+	const run = ++generation
+	// Invalidate the previous callback before stopping its animation.
+	progress.stopAnimation()
+	target = open ? 1 : 0
+	const done = () => {
+		if (run !== generation) return
+		moving = false
+		if (!open) display = []
 		emit()
+	}
+	if (instant || !opts().animate) {
+		progress.setValue(target)
+		done()
 		return
 	}
-	const start = progress
-	const duration = Math.max(50, Math.min(800, opts().animationDuration ?? 216))
-	let startedAt: number | undefined
-	const tick = (now: number) => {
-		if (startedAt === undefined) startedAt = now
-		const t = Math.min((now - startedAt) / duration, 1)
-		// Update native views directly; don't trigger a React tree render per frame.
-		const eased = 1 - (1 - t) * (1 - t)
-		progress = start + (target - start) * eased
-		updateAnimation(progress)
-		if (t < 1) animationFrame = requestAnimationFrame(tick)
-		else {
-			animationFrame = undefined
-			emit()
-		}
+	moving = true
+	emit()
+	const start = () => {
+		if (run !== generation) return
+		Animated.timing(progress, {
+			toValue: target,
+			duration: Math.max(50, Math.min(800, opts().animationDuration ?? 216)),
+			easing: Easing.out(Easing.cubic),
+			useNativeDriver: true,
+			isInteraction: false,
+		}).start(({ finished }) => {
+			if (finished) done()
+		})
 	}
-	animationFrame = requestAnimationFrame(tick)
+	// Let newly mounted animated views attach to progress first.
+	if (defer) requestAnimationFrame(() => requestAnimationFrame(start))
+	else start()
 }
 
 export function refresh(instant = false, force = false) {
 	const next = compute()
-	if (!force && key(next) === key(shown)) return
+	if (!force && key(next) === key(shown)) {
+		if (moving && (instant || !opts().animate)) animate(shown.length > 0, true)
+		return
+	}
 	const wasOpen = shown.length > 0
 	shown = next
 	if (custom) nudge()
 	const open = shown.length > 0
-	if (closing) {
-		clearTimeout(closing)
-		closing = undefined
-	}
 	const mounted = display.length > 0
 	if (open) display = shown
 	if (open !== wasOpen) {
-		const run = ++turn
-		if (open && !mounted && !instant && opts().animate) {
-			emit()
-			requestAnimationFrame(() =>
-				requestAnimationFrame(() => {
-					if (run === turn) animate(true, false)
-				}),
-			)
-			return
-		}
-		animate(open, instant)
-		if (!open) {
-			if (instant || !opts().animate) display = []
-			else
-				closing = setTimeout(() => {
-					closing = undefined
-					if (!shown.length) {
-						display = []
-						emit()
-					}
-				}, Math.max(50, Math.min(800, opts().animationDuration ?? 216)))
-		}
+		animate(open, instant, open && !mounted)
+		return
+	}
+	if (moving && (instant || !opts().animate)) {
+		animate(open, true)
+		return
 	}
 	emit()
 }
@@ -304,8 +276,11 @@ export function init() {
 		D.unsubscribe('TOGGLE_GUILD_FOLDER_EXPAND', onToggleSet)
 		D.unsubscribe('SET_GUILD_FOLDER_EXPANDED', onToggleSet)
 		D.unsubscribe('CHANNEL_SELECT', onSelect)
-		if (closing) clearTimeout(closing)
-		if (animationFrame !== undefined) cancelAnimationFrame(animationFrame)
+		generation++
+		progress.stopAnimation()
+		progress.setValue(0)
+		moving = false
+		target = 0
 		if (railOff) clearTimeout(railOff)
 		if (custom) {
 			custom = false

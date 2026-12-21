@@ -197,7 +197,7 @@ export default plugin<{ jsonStorage: Options }>({
 
 		const panel = (args: any[], jsx: any) => {
 			const p = args[1] as any
-			if (p?.nativeID === 'messages-parent-view') return jsx(Panel, p, args[2])
+			if (p?.nativeID === 'messages-parent-view' && !p.bfPanel) return jsx(Panel, p, args[2])
 			return jsx(...args)
 		}
 		cleanup(insteadJSX(View, panel as any))
