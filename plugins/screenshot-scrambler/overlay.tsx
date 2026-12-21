@@ -183,7 +183,13 @@ export function HeaderButton(_props: {
 	if (!current.showButton) return null
 
 	if (_props.variant === 'server' && _props.nativeAction) {
-		const sib = _props.nativeProps ?? {}
+		const {
+			accessibilityActions,
+			onAccessibilityAction,
+			onLongPress,
+			hitSlop,
+			...sib
+		} = _props.nativeProps ?? {}
 		// Fall back to the crossed-out eye if there's no plain-eye asset.
 		const asset =
 			getAssetIdByName(active ? 'EyeSlashIcon' : 'EyeIcon') ??
