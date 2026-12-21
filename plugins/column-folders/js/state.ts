@@ -2,7 +2,6 @@ import { Dispatcher } from '@valenced/discord/common/flux'
 import { Stores } from '@valenced/discord/flux'
 import { instead } from '@valenced/patcher'
 import { useSyncExternalStore } from 'react'
-import { Animated, Easing } from 'react-native'
 import { loadRail } from './discord'
 import { listen, opts } from './store'
 
@@ -144,46 +143,76 @@ function compute(): Group[] {
 const key = (l: Group[]) =>
 	l.map(g => `${g.id}:${g.name}:${g.color}:${g.guildIds.join()}`).join('|')
 
-export const progress = new Animated.Value(0)
+// Valenced's React Native Animated wrapper is incompatible with this UI.
+// Drive only opacity/translation on ordinary native Views; React subscribers
+// are notified at the start and end rather than on every frame.
+let progress = 0
 let target = 0
 let moving = false
 let generation = 0
+let frame: number | undefined
+const animationListeners = new Set<(value: number) => void>()
 
+export const getAnimationProgress = () => progress
 export const slide = () => ({ moving, open: target === 1 })
+export const useSliding = () => useSyncExternalStore(sub, () => moving)
+
+export function addAnimationListener(listener: (value: number) => void) {
+	animationListeners.add(listener)
+	return () => {
+		animationListeners.delete(listener)
+	}
+}
+
+function setProgress(value: number) {
+	progress = value
+	for (const listener of animationListeners) listener(value)
+}
+
+function stopFrame() {
+	if (frame !== undefined) cancelAnimationFrame(frame)
+	frame = undefined
+}
 
 function animate(open: boolean, instant: boolean, defer = false) {
 	const run = ++generation
-	// Invalidate the previous callback before stopping its animation.
-	progress.stopAnimation()
+	stopFrame()
 	target = open ? 1 : 0
+	const destination = target
 	const done = () => {
 		if (run !== generation) return
+		frame = undefined
 		moving = false
 		if (!open) display = []
 		emit()
 	}
-	if (instant || !opts().animate) {
-		progress.setValue(target)
+	if (instant || !opts().animate || progress === destination) {
+		setProgress(destination)
 		done()
 		return
 	}
+	const from = progress
+	const duration = Math.max(50, Math.min(800, opts().animationDuration ?? 216))
+	let startedAt: number | undefined
+	const tick = (now: number) => {
+		if (run !== generation) return
+		if (startedAt === undefined) startedAt = now
+		const t = Math.min(1, (now - startedAt) / duration)
+		const eased = 1 - (1 - t) ** 3
+		setProgress(from + (destination - from) * eased)
+		if (run !== generation) return
+		if (t < 1) frame = requestAnimationFrame(tick)
+		else done()
+	}
 	moving = true
 	emit()
-	const start = () => {
-		if (run !== generation) return
-		Animated.timing(progress, {
-			toValue: target,
-			duration: Math.max(50, Math.min(800, opts().animationDuration ?? 216)),
-			easing: Easing.out(Easing.cubic),
-			useNativeDriver: true,
-			isInteraction: false,
-		}).start(({ finished }) => {
-			if (finished) done()
+	if (run !== generation) return
+	// Let the initial folder Views mount before moving them.
+	if (defer)
+		frame = requestAnimationFrame(() => {
+			if (run === generation) frame = requestAnimationFrame(tick)
 		})
-	}
-	// Let newly mounted animated views attach to progress first.
-	if (defer) requestAnimationFrame(() => requestAnimationFrame(start))
-	else start()
+	else frame = requestAnimationFrame(tick)
 }
 
 export function refresh(instant = false, force = false) {
@@ -277,10 +306,10 @@ export function init() {
 		D.unsubscribe('SET_GUILD_FOLDER_EXPANDED', onToggleSet)
 		D.unsubscribe('CHANNEL_SELECT', onSelect)
 		generation++
-		progress.stopAnimation()
-		progress.setValue(0)
+		stopFrame()
 		moving = false
 		target = 0
+		setProgress(0)
 		if (railOff) clearTimeout(railOff)
 		if (custom) {
 			custom = false
