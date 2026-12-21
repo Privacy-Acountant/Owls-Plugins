@@ -49,6 +49,15 @@ function inVoiceChannel() {
 	}
 }
 
+function inGuild() {
+	try {
+		const S = Stores as unknown as Record<string, any>
+		return !!S.SelectedGuildStore.getGuildId()
+	} catch {
+		return false
+	}
+}
+
 // Channel-info keeps Discord's native action component locally; server chat and DMs
 // use their own independent button implementations.
 
@@ -386,6 +395,12 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 								const [props, ...rest] = args
 								const result = Reflect.apply(original, this, args)
 								const label = props?.accessibilityLabel
+								if (inGuild() && typeof label === 'string')
+									audit(`Guild IconButton seen: ${label}`, {
+										propKeys: Object.keys(props ?? {}),
+										variant: props?.variant,
+										size: props?.size,
+									})
 								if (typeof label !== 'string' || !/^search\b/i.test(label.trim()))
 									return result
 								audit('Server-chat native IconButton action', {
