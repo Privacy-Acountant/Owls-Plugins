@@ -220,8 +220,8 @@ function Sidebar({ w }: { w: number }) {
 						onScroll={e => {
 							scrollX.current = e.nativeEvent.contentOffset.x
 							const max = Math.max(0, contentWidth.current - viewportWidthRef.current)
-							const canScroll = max - scrollX.current > 2
-							setCanScrollTowardRight(current => current === canScroll ? current : canScroll)
+							const hasOverflow = max > 2
+							setHasHorizontalOverflow(current => current === hasOverflow ? current : hasOverflow)
 						}}
 						scrollEventThrottle={16}
 					style={{ flex: 1 }}
