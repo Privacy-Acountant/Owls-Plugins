@@ -1,4 +1,5 @@
 import { getModuleWithImportedPath } from '@valenced/discord/utils/modules/finders'
+import { Stores } from '@valenced/discord/flux'
 import { getModules } from '@valenced/modules/finders'
 import {
 	createFilterGenerator,
@@ -36,6 +37,17 @@ import type { ScramblerSettings } from './storage'
 type Props = Record<string, any>
 type Render = (props: Props, ...rest: unknown[]) => ReactNode
 type ButtonAudit = (label: string, details: unknown) => void
+
+function inVoiceChannel() {
+	try {
+		const S = Stores as unknown as Record<string, any>
+		const id = S.SelectedChannelStore.getChannelId()
+		const type = S.ChannelStore.getChannel(id)?.type
+		return type === 2 || type === 13
+	} catch {
+		return false
+	}
+}
 
 // Channel-info keeps Discord's native action component locally; server chat and DMs
 // use their own independent button implementations.
@@ -428,7 +440,7 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 									typeof name === 'string' && /MagnifyingGlassIcon/i.test(name)
 								// This hook is exclusively for the channel-info search row.
 								// Server-chat injection is handled separately above.
-								if (!isSearch) return result
+								if (!isSearch || inVoiceChannel()) return result
 								audit('Channel-info native search action', {
 									props: nodeSummary({ type: 'IconActionButton props', props }),
 									result: nodeSummary(result),
