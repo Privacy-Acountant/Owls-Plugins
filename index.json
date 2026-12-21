@@ -658,7 +658,7 @@
       "author": "Benjii <463702169443368970>",
       "icon": "EyeSlashIcon",
       "channels": {
-        "latest": "1.0.51"
+        "latest": "1.0.52"
       },
       "versions": {
         "1.0.0": {
@@ -1276,6 +1276,19 @@
           "url": "https://privacy-acountant.github.io/Owls-Plugins/pool/dev.benjii.screenshot-scrambler@1.0.51.zip",
           "sha256": "82cae2fe0e025bdcf28da82dafd45f0c80614972780e08a37e91b68856db0448",
           "size": 7099,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "1.0.52": {
+          "url": "https://privacy-acountant.github.io/Owls-Plugins/pool/dev.benjii.screenshot-scrambler@1.0.52.zip",
+          "sha256": "bbac777a33014476984874abd51578798e8261fd5b3ef723766d90c3ddc922bf",
+          "size": 7131,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
