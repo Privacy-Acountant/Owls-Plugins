@@ -401,7 +401,7 @@ const Folder = memo(function Folder({
 				}}
 				showsVerticalScrollIndicator={false}
 				nestedScrollEnabled
-				overScrollMode="never"
+				overScrollMode="always"
 			>
 				{header && F && (
 					<Hold w={w} folder={g}>
