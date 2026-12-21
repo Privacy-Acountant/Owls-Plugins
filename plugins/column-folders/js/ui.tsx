@@ -6,13 +6,15 @@ import {
 	createElement,
 	Fragment,
 	memo,
+	useCallback,
 	useEffect,
+	useLayoutEffect,
 	useMemo,
 	useRef,
 	useState,
 	useSyncExternalStore,
 } from 'react'
-import { Animated, Dimensions, Easing, ScrollView, StyleSheet, View } from 'react-native'
+import { Dimensions, ScrollView, StyleSheet, View } from 'react-native'
 import { buzz, gh, menus, ui } from './discord'
 import {
 	begin,
@@ -27,7 +29,15 @@ import {
 	useDragging,
 } from './drag'
 import { icon } from './icon'
-import { closeAll, homeItem, progress, slide, useDisplay } from './state'
+import {
+	addAnimationListener,
+	closeAll,
+	getAnimationProgress,
+	homeItem,
+	slide,
+	useDisplay,
+	useSliding,
+} from './state'
 import { useOptions } from './store'
 import type { Group } from './state'
 
@@ -84,19 +94,41 @@ export function Panel(p: any) {
 	const { viewportWidth } = getColumnLayout(w, list.length, base)
 	const { moving, open } = slide()
 	const shift = drawer ? 0 : viewportWidth
-	const translateX = useMemo(
-		() => progress.interpolate({ inputRange: [0, 1], outputRange: [0, shift] }),
-		[shift],
-	)
+	const panelRef = useRef<View>(null)
+	const originalRef = p.ref
+	const attachPanel = useCallback((node: View | null) => {
+		panelRef.current = node
+		if (typeof originalRef === 'function') {
+			const cleanup = originalRef(node)
+			if (typeof cleanup === 'function') return () => {
+				panelRef.current = null
+				cleanup()
+			}
+		} else if (originalRef != null) originalRef.current = node
+	}, [originalRef])
 	const originalTransform = Array.isArray(originalStyle?.transform) ? originalStyle.transform : []
-	return createElement(Animated.View, {
+	useLayoutEffect(() => {
+		if (!moving || !shift) return
+		const update = (value: number) => {
+			panelRef.current?.setNativeProps?.({
+				style: { transform: [...originalTransform, { translateX: shift * value }] },
+			})
+		}
+		const unsub = addAnimationListener(update)
+		update(getAnimationProgress())
+		return unsub
+	}, [moving, shift, originalTransform])
+	// Keep the original panel component compatible with Valenced. Only
+	// translate during motion; change the layout's left at the boundaries.
+	return createElement(View, {
 		...p,
 		bfPanel: true,
+		ref: attachPanel,
 		style: [
 			p.style,
 			{ left: base + (!moving && open ? shift : 0) },
 			moving && shift !== 0
-				? { transform: [...originalTransform, { translateX }] }
+				? { transform: [...originalTransform, { translateX: shift * getAnimationProgress() }] }
 				: null,
 		],
 	})
@@ -145,18 +177,27 @@ function Sidebar({ w }: { w: number }) {
 	const many = list.length > 1
 	const header = o.header === 'always' || (o.header === 'many' && many)
 
-	const translateX = useMemo(
-		() => progress.interpolate({ inputRange: [0, 1], outputRange: [-w, 0] }),
-		[w],
-	)
+	const bodyRef = useRef<View>(null)
+	useLayoutEffect(() => {
+		const update = (value: number) => {
+			bodyRef.current?.setNativeProps?.({
+				style: { opacity: value, transform: [{ translateX: -w * (1 - value) }] },
+			})
+		}
+		const unsub = addAnimationListener(update)
+		update(getAnimationProgress())
+		return unsub
+	}, [w])
+	const progress = getAnimationProgress()
 	const body = (
-		<Animated.View
+		<View
+			ref={bodyRef}
 			collapsable={false}
 			style={{
 				position: 'absolute', top: 0, bottom: 0, left: w,
 				width: viewportWidth,
 				opacity: progress,
-				transform: [{ translateX }],
+				transform: [{ translateX: -w * (1 - progress) }],
 			}}
 			pointerEvents={list.length ? 'auto' : 'none'}
 		>
@@ -232,7 +273,7 @@ function Sidebar({ w }: { w: number }) {
 					))}
 				</ScrollView>
 			)}
-		</Animated.View>
+		</View>
 	)
 	return (
 		<InSidebar.Provider value>
@@ -259,37 +300,45 @@ function FolderColumn({
 	duration: number
 }) {
 	const entering = useRef(animate).current
-	const enter = useMemo(() => new Animated.Value(entering ? 0 : 1), [entering])
+	const enter = useRef(entering ? 0 : 1)
 	const offset = Math.min(16, w * 0.25)
-	const translateX = useMemo(
-		() => enter.interpolate({ inputRange: [0, 1], outputRange: [-offset, 0] }),
-		[enter, offset],
-	)
+	const ref = useRef<View>(null)
 	useEffect(() => {
-		if (!entering) return
-		const animation = Animated.timing(enter, {
-			toValue: 1,
-			duration: Math.max(50, Math.min(800, duration)),
-			easing: Easing.out(Easing.cubic),
-			useNativeDriver: true,
-			isInteraction: false,
-		})
-		animation.start()
-		return () => animation.stop()
-	}, [enter, entering, duration])
+		const from = enter.current
+		if (from === 1) return
+		let frame: number
+		let startedAt: number | undefined
+		const ms = Math.max(50, Math.min(800, duration))
+		const tick = (now: number) => {
+			if (startedAt === undefined) startedAt = now
+			const t = Math.min(1, (now - startedAt) / ms)
+			enter.current = from + (1 - from) * (1 - (1 - t) ** 3)
+			ref.current?.setNativeProps?.({
+				style: {
+					opacity: enter.current,
+					transform: [{ translateX: -offset * (1 - enter.current) }],
+				},
+			})
+			if (t < 1) frame = requestAnimationFrame(tick)
+		}
+		frame = requestAnimationFrame(tick)
+		return () => cancelAnimationFrame(frame)
+	}, [duration, offset])
 	return (
-		<Animated.View
+		<View
+			ref={ref}
+			collapsable={false}
 			pointerEvents="box-none"
 			style={{
 				width: w,
 				flexShrink: 0,
 				height: '100%',
-				opacity: enter,
-				transform: [{ translateX }],
+				opacity: enter.current,
+				transform: [{ translateX: -offset * (1 - enter.current) }],
 			}}
 		>
 			<Folder g={g} header={header} names={names} top={top} w={w} />
-		</Animated.View>
+		</View>
 	)
 }
 
@@ -402,13 +451,15 @@ const GuildRows = memo(function GuildRows({
 	// Spread mounting work across frames so large folders don't create every
 	// server icon and long-press gesture in one expensive render.
 	const [visible, setVisible] = useState(8)
+	const sliding = useSliding()
 	useEffect(() => {
-		if (visible >= ids.length) return
+		// Avoid mounting additional icons while the main strip is moving.
+		if (sliding || visible >= ids.length) return
 		const frame = requestAnimationFrame(() => {
 			setVisible(current => Math.min(ids.length, current + 4))
 		})
 		return () => cancelAnimationFrame(frame)
-	}, [ids, visible])
+	}, [ids, visible, sliding])
 	return (
 		<>
 			{ids.slice(0, visible).map(id => (
