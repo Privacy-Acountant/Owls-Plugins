@@ -395,14 +395,12 @@ export default plugin<{ jsonStorage: ScramblerSettings }>({
 								const [props, ...rest] = args
 								const result = Reflect.apply(original, this, args)
 								const label = props?.accessibilityLabel
-								if (inGuild() && typeof label === 'string')
-									audit(`Guild IconButton seen: ${label}`, {
-										propKeys: Object.keys(props ?? {}),
-										variant: props?.variant,
-										size: props?.size,
-									})
-								if (typeof label !== 'string' || !/^search\b/i.test(label.trim()))
-									return result
+								if (typeof label !== 'string') return result
+								const text = label.trim()
+								const guild = inGuild()
+								// In a server, hang off the Notifications bell. On the dm list, keep using Search.
+								const isAnchor = guild ? /^notifications\b/i.test(text) : /^search\b/i.test(text)
+								if (!isAnchor) return result
 								audit('Server-chat native IconButton action', {
 									props: nodeSummary({ type: 'IconButton props', props }),
 									result: nodeSummary(result),
